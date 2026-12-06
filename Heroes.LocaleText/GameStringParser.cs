@@ -1,4 +1,4 @@
-﻿using System.Buffers;
+using System.Buffers;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Runtime.CompilerServices;
@@ -15,10 +15,9 @@ internal sealed class GameStringParser
 {
     private const string _hltNameAttribute = "hlt-name=";
 
-    // the attributes on a scaling tag's start tag, for working out the value at a level
-    private const string _scalingValueAttributeName = "value";
+    // the attributes on a scaling tag's start tag, for working out the value at a level (the formula has operators and parentheses, but is in quotes)
     private const string _scalingPrecisionAttributeName = "precision";
-    private const string _scalingAttributeName = "scaling";
+    private const string _scalingFormulaAttributeName = "formula";
 
     private static readonly SearchValues<char> _specialChars = SearchValues.Create(['<', '~', '#', '%']);
     private static readonly NumberFormatInfo _commaDecimalNumberFormat = NumberFormatInfo.ReadOnly(new NumberFormatInfo() { NumberDecimalSeparator = "," });
@@ -207,9 +206,9 @@ internal sealed class GameStringParser
         return text.Length;
     }
 
-    // removes the value, precision, and scaling attributes (and the whitespace before each) from a start tag, in place, and returns the new length.
+    // removes the precision and formula attributes (and the whitespace before each) from a start tag, in place, and returns the new length.
     // these are the attributes a scaling tag's start tag has for working out the value at a level,
-    // e.g. <c val="#ColorGray" value="55.3" precision="0" scaling="0.0400390625"> becomes <c val="#ColorGray">
+    // e.g. <c val="#ColorGray" precision="0" formula="scaled(55.3,0.0400390625)"> becomes <c val="#ColorGray">
     private static int RemoveScalingAttributes(Span<char> tag)
     {
         int writeIndex = 0;
@@ -259,9 +258,8 @@ internal sealed class GameStringParser
 
         ReadOnlySpan<char> name = tag.Slice(nameStart, equalsOffset).TrimEnd();
 
-        if (!name.Equals(_scalingValueAttributeName, StringComparison.OrdinalIgnoreCase) &&
-            !name.Equals(_scalingPrecisionAttributeName, StringComparison.OrdinalIgnoreCase) &&
-            !name.Equals(_scalingAttributeName, StringComparison.OrdinalIgnoreCase))
+        if (!name.Equals(_scalingPrecisionAttributeName, StringComparison.OrdinalIgnoreCase) &&
+            !name.Equals(_scalingFormulaAttributeName, StringComparison.OrdinalIgnoreCase))
         {
             return false;
         }

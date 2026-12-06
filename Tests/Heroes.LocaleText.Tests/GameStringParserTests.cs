@@ -1286,19 +1286,33 @@ public class GameStringParserTests
 
     [TestMethod]
     [DataRow(
-        "restores <c val=\"#TooltipNumbers\">55<c val=\"#ColorGray\" value=\"55.3\" precision=\"0\" scaling=\"0.0400390625\">~~0.04~~</c></c> Health",
-        "restores <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\" value=\"55.3\" precision=\"0\" scaling=\"0.0400390625\">~~0.04~~</c> Health",
+        "restores <c val=\"#TooltipNumbers\">55<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">~~0.04~~</c></c> Health",
+        "restores <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">~~0.04~~</c> Health",
         "restores <c val=\"#TooltipNumbers\">55</c> Health",
         "restores <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\"> (+4% per level)</c> Health",
         "restores 55 Health",
         "restores 55 (+4% per level) Health")]
     [DataRow(
-        "by <c val=\"#TooltipNumbers\">25%<c val=\"#ColorGray\" value=\"25.2\" precision=\"0\" scaling=\"0.050048828125\">~~0.05~~</c></c>",
-        "by <c val=\"#TooltipNumbers\">25%</c><c val=\"#ColorGray\" value=\"25.2\" precision=\"0\" scaling=\"0.050048828125\">~~0.05~~</c>",
+        "by <c val=\"#TooltipNumbers\">25%<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(25.2,0.050048828125)\">~~0.05~~</c></c>",
+        "by <c val=\"#TooltipNumbers\">25%</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(25.2,0.050048828125)\">~~0.05~~</c>",
         "by <c val=\"#TooltipNumbers\">25%</c>",
         "by <c val=\"#TooltipNumbers\">25%</c><c val=\"#ColorGray\"> (+5% per level)</c>",
         "by 25%",
         "by 25% (+5% per level)")]
+    [DataRow(
+        "gain a <c val=\"#TooltipNumbers\">1488<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(31,0.0400390625)*48\">~~0.04~~</c></c> point Shield",
+        "gain a <c val=\"#TooltipNumbers\">1488</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(31,0.0400390625)*48\">~~0.04~~</c> point Shield",
+        "gain a <c val=\"#TooltipNumbers\">1488</c> point Shield",
+        "gain a <c val=\"#TooltipNumbers\">1488</c><c val=\"#ColorGray\"> (+4% per level)</c> point Shield",
+        "gain a 1488 point Shield",
+        "gain a 1488 (+4% per level) point Shield")]
+    [DataRow(
+        "deal <c val=\"#TooltipNumbers\">16<c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c></c> damage",
+        "deal <c val=\"#TooltipNumbers\">16</c><c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c> damage",
+        "deal <c val=\"#TooltipNumbers\">16</c> damage",
+        "deal <c val=\"#TooltipNumbers\">16</c><c val=\"#ColorGray\"> (+4% per level)</c> damage",
+        "deal 16 damage",
+        "deal 16 (+4% per level) damage")] // a formula has operators and parentheses
     public void GetText_ScalingTagHasLevelAttributes_AttributesOnlyKeptInRawText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText, string correctPlainTextWithScaling)
     {
         // arrange
@@ -1320,13 +1334,16 @@ public class GameStringParserTests
     }
 
     [TestMethod]
-    [DataRow("<c val=\"#ColorGray\" scaling=\"0.0400390625\" value=\"55.3\" precision=\"0\">", "<c val=\"#ColorGray\">")] // any order
-    [DataRow("<c Value=\"55.3\" val=\"#ColorGray\" PRECISION=\"0\" Scaling=\"0.0400390625\">", "<c val=\"#ColorGray\">")] // names ignore case
-    [DataRow("<c val=\"#ColorGray\" value = \"55.3\" precision=\"0\">", "<c val=\"#ColorGray\">")] // spaces around the =
-    [DataRow("<c val=\"#ColorGray\" other=\"x\" value=\"55.3\">", "<c val=\"#ColorGray\" other=\"x\">")] // other attributes are kept
-    [DataRow("<c val=\"#ColorGray\" other=\"has value=\" scaling=\"1\">", "<c val=\"#ColorGray\" other=\"has value=\">")] // text inside another attribute's quotes is not an attribute
-    [DataRow("<c val=\"#ColorGray\" values=\"1\" scale=\"2\">", "<c val=\"#ColorGray\" values=\"1\" scale=\"2\">")] // only the exact names
-    [DataRow("<c val=\"#ColorGray\" value=\"55.3>", "<c val=\"#ColorGray\" value=\"55.3>")] // no closing quote
+    [DataRow("<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">", "<c val=\"#ColorGray\">")]
+    [DataRow("<c val=\"#ColorGray\" formula=\"scaled(55.3,0.0400390625)\" precision=\"0\">", "<c val=\"#ColorGray\">")] // any order
+    [DataRow("<c Formula=\"scaled(55.3,0.0400390625)\" val=\"#ColorGray\" PRECISION=\"0\">", "<c val=\"#ColorGray\">")] // names ignore case
+    [DataRow("<c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">", "<c val=\"#ColorGray\">")] // a formula with operators and parentheses
+    [DataRow("<c val=\"#ColorGray\" precision = \"0\" formula =\"scaled(55.3,0.0400390625)\">", "<c val=\"#ColorGray\">")] // spaces around the =
+    [DataRow("<c val=\"#ColorGray\" other=\"x\" precision=\"0\">", "<c val=\"#ColorGray\" other=\"x\">")] // other attributes are kept
+    [DataRow("<c val=\"#ColorGray\" other=\"has precision=\" formula=\"scaled(1,1)\">", "<c val=\"#ColorGray\" other=\"has precision=\">")] // text inside another attribute's quotes is not an attribute
+    [DataRow("<c val=\"#ColorGray\" precisions=\"1\" formulas=\"2\">", "<c val=\"#ColorGray\" precisions=\"1\" formulas=\"2\">")] // only the exact names
+    [DataRow("<c val=\"#ColorGray\" value=\"55.3\" scaling=\"0.0400390625\">", "<c val=\"#ColorGray\" value=\"55.3\" scaling=\"0.0400390625\">")] // value and scaling aren't level attributes
+    [DataRow("<c val=\"#ColorGray\" precision=\"0>", "<c val=\"#ColorGray\" precision=\"0>")] // no closing quote
     public void GetColoredText_ScalingTagStartTagHasLevelAttributes_AttributesRemoved(string startTag, string correctStartTag)
     {
         // arrange
