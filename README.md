@@ -85,20 +85,21 @@ string plainTextWithScaling = gameStringText.PlainTextWithScaling;
 ```
 
 ## Calculating the Value at a Level
-The number shown for a scaling value is its value at level 0, rounded for the tooltip. To work out the value at another level, use the attributes on the scaling value's start tag, which `RawText` keeps:
+The number shown for a scaling value is its value at level 0, rounded for the tooltip. To work out the value at another level, use the attributes on the scaling value's start tag, which `RawText` keeps. Only a scaling value in its own tag has them; a bare `~~0.04~~` doesn't.
 
 | Attribute | Description |
 | --- | --- |
 | `precision` | The number of decimal places the value is rounded to. |
 | `formula` | How the game works out the value, e.g. `scaled(55.3,0.0400390625)` or `scaled(31,0.0400390625)*48`. |
 
+A formula is made of numbers, `scaled(base,scaling)` terms, the operators `+`, `-`, `*`, and `/`, and parentheses. A negative term after an operator is in its own parentheses, e.g. the `(-3)` in `scaled(5,0.0400390625)-(-3)`.
+
 To get the value at a level:
-1. Replace each `scaled(base,scaling)` in the formula with its value at the level. The game stores numbers in steps of 1/4096: start at `base` rounded to the nearest step, then for each level multiply by `1 + scaling` and round down to a step. The `scaling` is already the per-level increase the game uses; the `~~0.04~~` shows it rounded.
-2. Work out the arithmetic. Each operation is in its own parentheses, so the usual operator precedence gives the game's result.
+1. Replace each `scaled(base,scaling)` in the formula with its value at the level. The game stores numbers in steps of 1/4096: start at `base` rounded to the nearest step, then for each level multiply by `1 + scaling` and round down to a step. The `scaling` is the per-level increase as the game stores it, also in steps of 1/4096, e.g. `0.0400390625` is 164/4096.
+2. Work out the arithmetic. Every operation except the outermost one is in its own parentheses, so working it out with the usual operator precedence gives the game's result.
 3. Round to `precision` decimal places. A value exactly halfway is rounded to the even digit, the same as the game does, e.g. `16.5` is `16` and `1.875` with a precision of `2` is `1.88`.
 
 ```C#
-// Muradin restores <c val="#TooltipNumbers">55</c><c val="#ColorGray" precision="0" formula="scaled(55.3,0.0400390625)">~~0.04~~</c> Health per second...
 static double Scaled(double value, double scaling, int level)
 {
     double result = Math.Floor(value * 4096 + 0.5) / 4096;
@@ -109,14 +110,16 @@ static double Scaled(double value, double scaling, int level)
     return result;
 }
 
-int precision = 0;
-int level = 30;
+int level = 30; // the hero level
 
-double valueAtLevel = Math.Round(Scaled(55.3, 0.0400390625, level), precision, MidpointRounding.ToEven);
-// valueAtLevel: 180
+// Muradin restores <c val="#TooltipNumbers">55</c><c val="#ColorGray" precision="0" formula="scaled(55.3,0.0400390625)">~~0.04~~</c> Health per second...
+double healthAtLevel = Math.Round(Scaled(55.3, 0.0400390625, level), 0, MidpointRounding.ToEven);
+// healthAtLevel: 180
+
+// ...gain a <c val="#TooltipNumbers">1488</c><c val="#ColorGray" precision="0" formula="scaled(31,0.0400390625)*48">~~0.04~~</c> point Shield...
+double shieldAtLevel = Math.Round(Scaled(31, 0.0400390625, level) * 48, 0, MidpointRounding.ToEven);
+// shieldAtLevel: 4831
 ```
-
-Use the formula instead of the shown `55` and `~~0.04~~`. Both of those are rounded, so the result can be off by one: in the example above, the shown `55` gives `179` at level 30 instead of `180`. The game also scales each number in the formula on its own before working out the arithmetic: for `scaled(31,0.0400390625)*48`, scaling the shown `1488` gives `4832` at level 30, but the game shows `4831`.
 
 `GameStringText` doesn't do this calculation itself, so the attributes need to be read from `RawText`. They always use a period as the decimal separator, whatever the locale, so they can be parsed with `CultureInfo.InvariantCulture`.
 
