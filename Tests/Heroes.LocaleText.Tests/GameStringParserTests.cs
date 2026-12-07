@@ -1307,12 +1307,12 @@ public class GameStringParserTests
         "gain a 1488 point Shield",
         "gain a 1488 (+4% per level) point Shield")]
     [DataRow(
-        "deal <c val=\"#TooltipNumbers\">16<c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c></c> damage",
-        "deal <c val=\"#TooltipNumbers\">16</c><c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c> damage",
-        "deal <c val=\"#TooltipNumbers\">16</c> damage",
-        "deal <c val=\"#TooltipNumbers\">16</c><c val=\"#ColorGray\"> (+4% per level)</c> damage",
-        "deal 16 damage",
-        "deal 16 (+4% per level) damage")] // a formula has operators and parentheses
+        "deal <c val=\"#TooltipNumbers\">4<c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c></c> damage",
+        "deal <c val=\"#TooltipNumbers\">4</c><c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c> damage",
+        "deal <c val=\"#TooltipNumbers\">4</c> damage",
+        "deal <c val=\"#TooltipNumbers\">4</c><c val=\"#ColorGray\"> (+4% per level)</c> damage",
+        "deal 4 damage",
+        "deal 4 (+4% per level) damage")] // a formula has operators and parentheses
     public void GetText_ScalingTagHasLevelAttributes_AttributesOnlyKeptInRawText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText, string correctPlainTextWithScaling)
     {
         // arrange
