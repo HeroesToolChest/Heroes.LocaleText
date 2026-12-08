@@ -15,7 +15,7 @@ The gamestrings must already have their data references computed, meaning tags s
 | `<n/>` | Newline. `<n>` and `</n>` are also accepted. |
 | `<sp/>` | Space. |
 | `~~0.04~~` | Per-level scaling for the value in front of it. `0.04` is 4% per hero level. |
-| `<c val="#ColorGray" precision="0" formula="scaled(55.3,0.0400390625)">~~0.04~~</c>` | A scaling value in its own tag. The `precision` and `formula` attributes are for [calculating the value at a level](#calculating-the-value-at-a-level). |
+| `<c val="#ColorGray" formula="scaled(55.3,0.0400390625)" precision="0">~~0.04~~</c>` | A scaling value in its own tag. The `formula` and `precision` attributes are for [calculating the value at a level](#calculating-the-value-at-a-level). |
 | `##ERROR##` | Error marker, such as one left by a data reference that failed to compute. |
 
 Other tags, such as `<img .../>`, are kept in the outputs that keep tags and removed from the plain text outputs.
@@ -35,13 +35,13 @@ Create a `GameStringText` from a gamestring, then read one of its properties. Ea
 
 `<sp/>` tags are kept in `RawText` and become a space in every other output. `ToString()` returns the same as `PlainTextWithScaling`.
 
-`RawText` keeps the `precision` and `formula` attributes of a scaling value's start tag, and `ColoredTextWithScaling` removes them.
+`RawText` keeps the `formula` and `precision` attributes of a scaling value's start tag, and `ColoredTextWithScaling` removes them.
 
 ```C#
-GameStringText gameStringText = new("Spawn a mine that becomes active after a short time. Deals <c val=\"#TooltipNumbers\">153<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(153,0.0400390625)\">~~0.04~~</c></c> damage and reveals the enemy for <c val=\"#TooltipNumbers\">4</c> seconds. Lasts <c val=\"#TooltipNumbers\">90</c> seconds.<n/><n/>Stores up to <c val=\"#TooltipNumbers\">3</c> charges.");
+GameStringText gameStringText = new("Spawn a mine that becomes active after a short time. Deals <c val=\"#TooltipNumbers\">153<c val=\"#ColorGray\" formula=\"scaled(153,0.0400390625)\" precision=\"0\">~~0.04~~</c></c> damage and reveals the enemy for <c val=\"#TooltipNumbers\">4</c> seconds. Lasts <c val=\"#TooltipNumbers\">90</c> seconds.<n/><n/>Stores up to <c val=\"#TooltipNumbers\">3</c> charges.");
 
 string rawText = gameStringText.RawText;
-// "Spawn a mine that becomes active after a short time. Deals <c val=\"#TooltipNumbers\">153</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(153,0.0400390625)\">~~0.04~~</c> damage and reveals the enemy for <c val=\"#TooltipNumbers\">4</c> seconds. Lasts <c val=\"#TooltipNumbers\">90</c> seconds.<n/><n/>Stores up to <c val=\"#TooltipNumbers\">3</c> charges."
+// "Spawn a mine that becomes active after a short time. Deals <c val=\"#TooltipNumbers\">153</c><c val=\"#ColorGray\" formula=\"scaled(153,0.0400390625)\" precision=\"0\">~~0.04~~</c> damage and reveals the enemy for <c val=\"#TooltipNumbers\">4</c> seconds. Lasts <c val=\"#TooltipNumbers\">90</c> seconds.<n/><n/>Stores up to <c val=\"#TooltipNumbers\">3</c> charges."
 
 string plainText = gameStringText.PlainText;
 // "Spawn a mine that becomes active after a short time. Deals 153 damage and reveals the enemy for 4 seconds. Lasts 90 seconds.  Stores up to 3 charges."
@@ -89,8 +89,8 @@ The number shown for a scaling value is its value at level 0, rounded for the to
 
 | Attribute | Description |
 | --- | --- |
-| `precision` | The number of decimal places the value is rounded to. |
 | `formula` | How the game works out the value, e.g. `scaled(55.3,0.0400390625)` or `scaled(31,0.0400390625)*48`. |
+| `precision` | The number of decimal places the value is rounded to. |
 
 A formula is made of numbers, `scaled(base,scaling)` terms, the operators `+`, `-`, `*`, and `/`, and parentheses. A negative term after an operator is in its own parentheses, e.g. the `(-3)` in `scaled(5,0.0400390625)-(-3)`.
 
@@ -112,11 +112,11 @@ static double Scaled(double value, double scaling, int level)
 
 int level = 30; // the hero level
 
-// Muradin restores <c val="#TooltipNumbers">55</c><c val="#ColorGray" precision="0" formula="scaled(55.3,0.0400390625)">~~0.04~~</c> Health per second...
+// Muradin restores <c val="#TooltipNumbers">55</c><c val="#ColorGray" formula="scaled(55.3,0.0400390625)" precision="0">~~0.04~~</c> Health per second...
 double healthAtLevel = Math.Round(Scaled(55.3, 0.0400390625, level), 0, MidpointRounding.ToEven);
 // healthAtLevel: 180
 
-// ...gain a <c val="#TooltipNumbers">1488</c><c val="#ColorGray" precision="0" formula="scaled(31,0.0400390625)*48">~~0.04~~</c> point Shield...
+// ...gain a <c val="#TooltipNumbers">1488</c><c val="#ColorGray" formula="scaled(31,0.0400390625)*48" precision="0">~~0.04~~</c> point Shield...
 double shieldAtLevel = Math.Round(Scaled(31, 0.0400390625, level) * 48, 0, MidpointRounding.ToEven);
 // shieldAtLevel: 4831
 ```
@@ -129,7 +129,7 @@ The second constructor parameter sets the `StormLocale` of the gamestring. The d
 - The scaling text is written in the locale's language and number format.
 
 ```C#
-GameStringText gameStringText = new("Feuert drei Geschosse auf ein Zielgebiet, die dem ersten getroffenen Gegner jeweils <c val=\"#TooltipNumbers\">147<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(147,0.034912109375)\">~~0.035~~</c></c> Schaden zufügen. Die Geschosse fügen Gebäuden <c val=\"#TooltipNumbers\">50%</c> des Schadens zu.", StormLocale.DEDE);
+GameStringText gameStringText = new("Feuert drei Geschosse auf ein Zielgebiet, die dem ersten getroffenen Gegner jeweils <c val=\"#TooltipNumbers\">147<c val=\"#ColorGray\" formula=\"scaled(147,0.034912109375)\" precision=\"0\">~~0.035~~</c></c> Schaden zufügen. Die Geschosse fügen Gebäuden <c val=\"#TooltipNumbers\">50%</c> des Schadens zu.", StormLocale.DEDE);
 
 string result = gameStringText.PlainTextWithScaling;
 // result: "Feuert drei Geschosse auf ein Zielgebiet, die dem ersten getroffenen Gegner jeweils 147 (+3,5 % pro Stufe) Schaden zufügen. Die Geschosse fügen Gebäuden 50% des Schadens zu."
