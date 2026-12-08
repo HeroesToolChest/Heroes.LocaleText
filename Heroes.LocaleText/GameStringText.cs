@@ -68,7 +68,7 @@ public class GameStringText
     /// Any font value replacements are applied.
     /// </para>
     /// <para>
-    /// The start tag of a scaling value keeps any attributes it has for working out the value at a level, such as <c>value</c>, <c>precision</c>, and <c>scaling</c>.
+    /// The start tag of a scaling value keeps any attributes it has for working out the value at a level, which are <c>formula</c> and <c>precision</c>.
     /// </para>
     /// <para>
     /// Example:<br/>
@@ -131,7 +131,7 @@ public class GameStringText
     /// <para>Gets the gamestring with xml tags, newlines, and scaling info.</para>
     /// <para>Same as <see cref="ColoredText"/> but contains the scaling info <c>(+x% per level)</c>.</para>
     /// <para>
-    /// The <c>value</c>, <c>precision</c>, and <c>scaling</c> attributes are removed from the start tag of the scaling info, since they go with the scaling value <c>~~x~~</c> that the scaling info replaces.
+    /// The <c>formula</c> and <c>precision</c> attributes are removed from the start tag of the scaling info, since they go with the scaling value <c>~~x~~</c> that the scaling info replaces.
     /// </para>
     /// <para>
     /// Example:<br/>

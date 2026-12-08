@@ -206,9 +206,9 @@ internal sealed class GameStringParser
         return text.Length;
     }
 
-    // removes the precision and formula attributes (and the whitespace before each) from a start tag, in place, and returns the new length.
+    // removes the formula and precision attributes (and the whitespace before each) from a start tag, in place, and returns the new length.
     // these are the attributes a scaling tag's start tag has for working out the value at a level,
-    // e.g. <c val="#ColorGray" precision="0" formula="scaled(55.3,0.0400390625)"> becomes <c val="#ColorGray">
+    // e.g. <c val="#ColorGray" formula="scaled(55.3,0.0400390625)" precision="0"> becomes <c val="#ColorGray">
     private static int RemoveScalingAttributes(Span<char> tag)
     {
         int writeIndex = 0;
