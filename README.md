@@ -13,7 +13,7 @@ The gamestrings must already have their data references computed, meaning tags s
 | `<c val="...">text</c>` | Constant tag. The `val` is a hex color (e.g. `bfd4fd`) or a named constant (e.g. `#TooltipNumbers`). |
 | `<s val="...">text</s>` | Style tag. The `val` is a named style (e.g. `StandardTooltipHeader`). |
 | `<n/>` | Newline. `<n>` and `</n>` are also accepted. |
-| `<sp/>` | Space. |
+| `<sp/>` | Space. `<sp>` and `</sp>` are also accepted. |
 | `~~0.04~~` | Per-level scaling for the value in front of it. `0.04` is 4% per hero level. |
 | `<c val="#ColorGray" formula="scaled(55.3,0.0400390625)" precision="0">~~0.04~~</c>` | A scaling value in its own tag. The `formula` and `precision` attributes are for [calculating the value at a level](#calculating-the-value-at-a-level). |
 | `##ERROR##` | Error marker, such as one left by a data reference that failed to compute. |
@@ -33,7 +33,7 @@ Create a `GameStringText` from a gamestring, then read one of its properties. Ea
 | `ColoredText` | Yes | `<n/>` | No | No |
 | `ColoredTextWithScaling` | Yes | `<n/>` | `(+4% per level)` | No |
 
-`<sp/>` tags are kept in `RawText` and become a space in every other output. `ToString()` returns the same as `PlainTextWithScaling`.
+`<sp/>` tags are kept as written in `RawText` and become a space in every other output. `ToString()` returns the same as `PlainTextWithScaling`.
 
 `RawText` keeps the `formula` and `precision` attributes of a scaling value's start tag, and `ColoredTextWithScaling` removes them.
 
@@ -66,7 +66,7 @@ string coloredTextWithScaling = gameStringText.ColoredTextWithScaling;
 Every output also fixes up the markup:
 - Nested tags are split into separate, unnested tags.
 - Missing end tags are added.
-- Tag names are lowercased and extra spaces inside tags are removed.
+- The names of start and end tags are lowercased, and runs of spaces inside them become a single space. Other tags, such as `<img .../>`, aren't changed.
 - `<n>` and `</n>` become `<n/>`.
 - Empty tags, such as `<c val="bfd4fd"></c>`, are removed.
 - A `%` right after a scaling value is moved in front of it, so `5~~0.04~~%` reads as `5% (+4% per level)`.
@@ -157,10 +157,10 @@ The scaling text matches the in-game formatting: German and French have a non-br
 `StormLocaleCulture.GetCultureInfo(StormLocale)` returns the matching `CultureInfo` (e.g. `de-DE` for `DEDE`), for formatting other values the same way.
 
 ## Style and Constant Tag Values
-The `val` values of the constant tags `<c val="..."/>` and style tags `<s val="..."/>` are called font values.
+The `val` values of the constant tags `<c val="...">` and style tags `<s val="...">` are called font values.
 
 ### Getting the Values
-To collect the font values, pass in `true` for the `extractFontValues` parameter. It's off by default since it makes parsing slower. When it's off, `FontConstantValues` and `FontStyleValues` are `null`. Checking `IsFontValuesExtracted` first also tells the compiler they aren't `null`. The values are case-sensitive.
+To collect the font values, pass in `true` for the `extractFontValues` parameter. It's off by default. When it's off, `FontConstantValues` and `FontStyleValues` are `null`. Checking `IsFontValuesExtracted` first also tells the compiler they aren't `null`. The values are case-sensitive.
 
 ```C#
 GameStringText gameStringText = new("Every <c val=\"#TooltipNumbers\">18</c> seconds, deals <c val=\"#TooltipNumbers\">125~~0.045~~</c><n/> extra damage every <s val=\"StandardTooltipHeader\">2.75</s> seconds.", extractFontValues: true);
@@ -176,7 +176,7 @@ if (gameStringText.IsFontValuesExtracted)
 ```
 
 ### Replacing the Values
-Font values can be swapped for new values, e.g. to turn named constants such as `#TooltipNumbers` into hex colors for displaying the text outside of the game. There are four methods:
+Font values can be swapped for new values, e.g. to turn named constants such as `#TooltipNumbers` into hex colors for displaying the text outside of the game. There are two methods:
 - `AddFontValueReplacement(value, replacement, fontTagType, preserveValue = false)` for a single value.
 - `AddFontValueReplacements(fontTagType, preserveValues, newValuesByValue)` with an `IDictionary<string, string>`, an `IEnumerable<(string Value, string Replacement)>`, or the tuples passed in directly.
 
@@ -184,7 +184,7 @@ How replacements work:
 - `FontTagType.Constant` replaces the values of `<c>` tags and `FontTagType.Style` replaces the values of `<s>` tags.
 - Values are matched case-sensitively.
 - The replacements show up in `RawText`, `ColoredText`, and `ColoredTextWithScaling`. The plain text outputs have no tags, so they aren't affected.
-- If the font values were extracted, `FontConstantValues` and `FontStyleValues` list the new values instead of the replaced ones.
+- If the font values were extracted, `FontConstantValues` and `FontStyleValues` list the new values instead of the replaced ones. They're kept in step with the outputs, including after an `hlt-name` removal that [undoes a replacement](#removing-the-hlt-name-attribute). The value of an empty tag, such as `<c val="bfd4fd"></c>`, is still listed, even though the outputs remove the tag.
 - `extractFontValues` doesn't need to be set.
 - Each method returns the same `GameStringText`, so calls can be chained. Replacements can be added at any time, and the affected outputs are rebuilt the next time they're read.
 
@@ -209,7 +209,7 @@ gameStringText.AddFontValueReplacements(FontTagType.Style, false, ("StandardTool
 ```
 
 ### Keeping the Original Values
-To keep the original value while replacing it, set the `preserveValues` parameter to `true`. This adds an `hlt-name` attribute that holds the original value. A tag that already has an `hlt-name` attribute keeps its existing one.
+To keep the original value while replacing it, set the `preserveValue` (or `preserveValues`) parameter to `true`. This adds an `hlt-name` attribute that holds the original value. A tag that already has an `hlt-name` attribute keeps its existing one.
 
 ```C#
 GameStringText gameStringText = new GameStringText("<s val=\"StandardTooltipHeader\">Archon </s><n/><s val=\"StandardTooltipDetails2\">Cooldown: </s>")
