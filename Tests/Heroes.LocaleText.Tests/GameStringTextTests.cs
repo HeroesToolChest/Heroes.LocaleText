@@ -764,6 +764,81 @@ public class GameStringTextTests
     }
 
     [TestMethod]
+    public void FontConstantValues_SameValueReplacedTwice_ListsLastReplacement()
+    {
+        // arrange
+        GameStringText gameStringText = new("Every <c val=\"#TooltipNumbers\">18</c> seconds.", extractFontValues: true);
+        _ = gameStringText.FontConstantValues!.ToList();
+
+        gameStringText
+            .AddFontValueReplacement("#TooltipNumbers", "111111", FontTagType.Constant)
+            .AddFontValueReplacement("#TooltipNumbers", "222222", FontTagType.Constant);
+
+        // act
+        List<string> fontConstantValues = [.. gameStringText.FontConstantValues!];
+
+        // assert
+        Assert.AreEqual("Every <c val=\"222222\">18</c> seconds.", gameStringText.ColoredText);
+        Assert.HasCount(1, fontConstantValues);
+        Assert.Contains("222222", fontConstantValues);
+    }
+
+    [TestMethod]
+    public void FontConstantValues_ReplacementChained_ListsOnlyWhatTheOutputShows()
+    {
+        // arrange
+        GameStringText gameStringText = new GameStringText("Every <c val=\"aaaaaa\">18</c> seconds, <c val=\"bbbbbb\">5</c> more.", extractFontValues: true)
+            .AddFontValueReplacement("aaaaaa", "bbbbbb", FontTagType.Constant);
+
+        // act
+        List<string> fontConstantValues = [.. gameStringText.FontConstantValues!];
+
+        // assert
+        Assert.AreEqual("Every <c val=\"bbbbbb\">18</c> seconds, <c val=\"bbbbbb\">5</c> more.", gameStringText.ColoredText);
+        Assert.HasCount(1, fontConstantValues);
+        Assert.Contains("bbbbbb", fontConstantValues);
+    }
+
+    [TestMethod]
+    [DataRow(true, "StandardTooltipHeader")]
+    [DataRow(false, "123456")]
+    public void FontStyleValues_RemoveHltNameAfterReadingValues_ListsTheValueTheOutputShows(bool undo, string expectedValue)
+    {
+        // arrange
+        GameStringText gameStringText = new("<s val=\"123456\" hlt-name=\"StandardTooltipHeader\">Archon</s>", extractFontValues: true);
+        _ = gameStringText.FontStyleValues!.ToList();
+
+        gameStringText.RemoveHltNameForStyleTags(undo);
+
+        // act
+        List<string> fontStyleValues = [.. gameStringText.FontStyleValues!];
+
+        // assert
+        Assert.AreEqual($"<s val=\"{expectedValue}\">Archon</s>", gameStringText.ColoredText);
+        Assert.HasCount(1, fontStyleValues);
+        Assert.Contains(expectedValue, fontStyleValues);
+    }
+
+    [TestMethod]
+    public void FontStyleValues_RemoveHltNameWithUndoAndReplacement_ListsTheReplacement()
+    {
+        // arrange
+        GameStringText gameStringText = new GameStringText("<s val=\"123456\" hlt-name=\"StandardTooltipHeader\">Archon</s>", extractFontValues: true)
+            .RemoveHltNameForStyleTags(true)
+            .AddFontValueReplacement("StandardTooltipHeader", "ffffff", FontTagType.Style);
+
+        // act
+        List<string> fontStyleValues = [.. gameStringText.FontStyleValues!];
+        List<string> fontConstantValues = [.. gameStringText.FontConstantValues!];
+
+        // assert
+        Assert.AreEqual("<s val=\"ffffff\">Archon</s>", gameStringText.ColoredText);
+        Assert.HasCount(1, fontStyleValues);
+        Assert.Contains("ffffff", fontStyleValues);
+        Assert.IsEmpty(fontConstantValues);
+    }
+
+    [TestMethod]
     public void FontStyleValues_FrenchQuoteAtEndOfCVal_ReturnsFontStyleValue()
     {
         // arrange

@@ -47,7 +47,7 @@ public class GameStringText
     /// </param>
     /// <param name="extractFontValues">
     /// If <see langword="true"/>, the <c>val</c> values of the style and constant tags are collected in <see cref="FontStyleValues"/> and <see cref="FontConstantValues"/>.
-    /// If <see langword="false"/>, the values aren't collected, which makes parsing faster. The tags still appear in the output and font value replacements still work.
+    /// If <see langword="false"/>, the values aren't collected and those properties are <see langword="null"/>. The tags still appear in the output and font value replacements still work.
     /// </param>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is <see langword="null"/>.</exception>
     public GameStringText(string text, StormLocale gameStringLocale = StormLocale.ENUS, bool extractFontValues = false)
@@ -156,49 +156,25 @@ public class GameStringText
 
     /// <summary>
     /// <para>Gets the set of style tag values used in the gamestring. The values are case-sensitive.</para>
-    /// <para>If font value replacements have been added, the replaced values are listed instead of the original values.</para>
+    /// <para>The values are the ones the output shows, so any font value replacements, and the <c>hlt-name</c> removals that undo a replacement, are applied.</para>
     /// <para>
     /// Example:<br/>
     /// With &lt;s val="StandardTooltipHeader"&gt;&lt;/s&gt; returns StandardTooltipHeader.
     /// </para>
     /// </summary>
     /// <value>A read-only set of style tag values, or <see langword="null"/> if <see cref="IsFontValuesExtracted"/> is <see langword="false"/>.</value>
-    public IReadOnlySet<string>? FontStyleValues
-    {
-        get
-        {
-            if (!IsFontValuesExtracted)
-                return null;
-
-            // the values are extracted while parsing, no output string needs to be built
-            _descriptionParser.EnsureParsed();
-
-            return _descriptionParser.StyleTagVariables;
-        }
-    }
+    public IReadOnlySet<string>? FontStyleValues => _descriptionParser.StyleTagVariables;
 
     /// <summary>
     /// <para>Gets the set of constant tag values used in the gamestring. The values are case-sensitive.</para>
-    /// <para>If font value replacements have been added, the replaced values are listed instead of the original values.</para>
+    /// <para>The values are the ones the output shows, so any font value replacements, and the <c>hlt-name</c> removals that undo a replacement, are applied.</para>
     /// <para>
     /// Example:<br/>
     /// With &lt;c val="#TooltipNumbers"&gt;&lt;/c&gt; returns #TooltipNumbers.
     /// </para>
     /// </summary>
     /// <value>A read-only set of constant tag values, or <see langword="null"/> if <see cref="IsFontValuesExtracted"/> is <see langword="false"/>.</value>
-    public IReadOnlySet<string>? FontConstantValues
-    {
-        get
-        {
-            if (!IsFontValuesExtracted)
-                return null;
-
-            // the values are extracted while parsing, no output string needs to be built
-            _descriptionParser.EnsureParsed();
-
-            return _descriptionParser.StyleConstantTagVariables;
-        }
-    }
+    public IReadOnlySet<string>? FontConstantValues => _descriptionParser.StyleConstantTagVariables;
 
     /// <summary>
     /// <para>Adds a dictionary of values that will be replaced by new values. Replaces the <c>val</c> values of either the style or the constant tags, based on <paramref name="fontTagType"/>.</para>
@@ -307,8 +283,7 @@ public class GameStringText
     /// <returns>The current <see cref="GameStringText"/> instance.</returns>
     public GameStringText RemoveHltNameForStyleTags(bool undoFontValueReplacement)
     {
-        _descriptionParser.RemoveHltNameFromStyleTags = true;
-        _descriptionParser.UndoHltNameReplacementForStyleTags = undoFontValueReplacement;
+        _descriptionParser.RemoveHltNameFromTags(FontTagType.Style, undoFontValueReplacement);
 
         ClearDescriptionsCaches();
 
@@ -324,8 +299,7 @@ public class GameStringText
     /// <returns>The current <see cref="GameStringText"/> instance.</returns>
     public GameStringText RemoveHltNameForConstantTags(bool undoFontValueReplacement)
     {
-        _descriptionParser.RemoveHltNameFromConstantTags = true;
-        _descriptionParser.UndoHltNameReplacementForConstantTags = undoFontValueReplacement;
+        _descriptionParser.RemoveHltNameFromTags(FontTagType.Constant, undoFontValueReplacement);
 
         ClearDescriptionsCaches();
 
@@ -348,29 +322,9 @@ public class GameStringText
         ArgumentNullException.ThrowIfNull(replacement);
 
         if (fontTagType == FontTagType.Constant)
-        {
             _descriptionParser.AddStyleConstantVarsWithReplacement(value, replacement, preserveValue);
-            ReplaceFontValue(_descriptionParser.StyleConstantTagVariables, value, replacement);
-        }
         else if (fontTagType == FontTagType.Style)
-        {
             _descriptionParser.AddStyleVarsWithReplacement(value, replacement, preserveValue);
-            ReplaceFontValue(_descriptionParser.StyleTagVariables, value, replacement);
-        }
-    }
-
-    // keeps the extracted font values in sync with the replacements
-    private void ReplaceFontValue(HashSet<string>? fontValues, string value, string replacement)
-    {
-        if (fontValues is null)
-            return;
-
-        // the values get extracted while parsing, so parse first, otherwise a later parse would add back the original value
-        _descriptionParser.EnsureParsed();
-
-        // only replace a value that is in the gamestring
-        if (fontValues.Remove(value))
-            fontValues.Add(replacement);
     }
 
     private void ClearDescriptionsCaches()

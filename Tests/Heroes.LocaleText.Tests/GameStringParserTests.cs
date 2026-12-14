@@ -769,6 +769,29 @@ public class GameStringParserTests
     }
 
     [TestMethod]
+    [DataRow("<c val=\"#TooltipQuest\">Quest: <img path=\"@UI/Icon\"/>Gain</c>", "<c val=\"#TooltipQuest\">Quest: <img path=\"@UI/Icon\"/>Gain</c>", "Quest: Gain")]
+    [DataRow("<c val=\"#TooltipQuest\"><img path=\"@UI/Icon\"/>Gain</c>", "<c val=\"#TooltipQuest\"><img path=\"@UI/Icon\"/>Gain</c>", "Gain")] // the image is inside the tag, not before it
+    [DataRow("<c val=\"#TooltipQuest\"><img path=\"@UI/Icon\"/></c>", "<c val=\"#TooltipQuest\"><img path=\"@UI/Icon\"/></c>", "")] // not an empty tag
+    [DataRow("<c val=\"#TooltipQuest\">Quest:<s val=\"Header\">Gain</s><img path=\"@UI/Icon\"/></c>", "<c val=\"#TooltipQuest\">Quest:</c><s val=\"Header\">Gain</s><c val=\"#TooltipQuest\"><img path=\"@UI/Icon\"/></c>", "Quest:Gain")] // after a nested tag
+    [DataRow("<c val=\"#TooltipQuest\">Quest:<img path=\"@UI/Icon\"/>", "<c val=\"#TooltipQuest\">Quest:<img path=\"@UI/Icon\"/></c>", "Quest:")] // missing end tag
+    [DataRow("<c val=\"#TooltipQuest\">Quest:</s>Gain</c>", "<c val=\"#TooltipQuest\">Quest:Gain</c>", "Quest:Gain")] // an unmatched end tag is still removed
+    public void GetText_SelfCloseTagInsideTag_SelfCloseTagIsKept(string text, string expectedWithTags, string expectedPlainText)
+    {
+        // arrange
+        GameStringParser descriptionParser = GameStringParser.GetInstance(text);
+
+        // act
+        string rawText = descriptionParser.GetRawText();
+        string coloredText = descriptionParser.GetColoredText(true);
+        string plainText = descriptionParser.GetPlainText(false, true);
+
+        // assert
+        Assert.AreEqual(expectedWithTags, rawText);
+        Assert.AreEqual(expectedWithTags, coloredText);
+        Assert.AreEqual(expectedPlainText, plainText);
+    }
+
+    [TestMethod]
     public void GetColoredText_WithReplacementStyleVars_ReturnsReplacement()
     {
         // arrange

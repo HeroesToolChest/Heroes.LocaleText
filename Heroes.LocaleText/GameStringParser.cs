@@ -26,8 +26,9 @@ internal sealed class GameStringParser
     private readonly StormLocale _gameStringLocale;
     private readonly char _decimalSeparator;
 
-    private readonly HashSet<string>? _styleTagVariables;
-    private readonly HashSet<string>? _styleConstantTagVariables;
+    // built when first read, and cleared when a replacement or the hlt-name removal changes what the output shows
+    private HashSet<string>? _styleTagVariables;
+    private HashSet<string>? _styleConstantTagVariables;
 
     // created on the first parse, and only when the text has something to parse
     private List<TextRange> _textStack = null!;
@@ -47,34 +48,30 @@ internal sealed class GameStringParser
         _decimalSeparator = GetDecimalSeparator(gameStringLocale);
 
         ExtractFontVars = extractFontVars;
-        if (ExtractFontVars)
-        {
-            _styleTagVariables = new(StringComparer.Ordinal);
-            _styleConstantTagVariables = new(StringComparer.Ordinal);
-        }
     }
 
-    public HashSet<string>? StyleTagVariables => _styleTagVariables;
+    // the val values as they appear in the output, so any replacements and hlt-name undos are applied
+    public HashSet<string>? StyleTagVariables => ExtractFontVars ? _styleTagVariables ??= GetFontValues(FontTagType.Style) : null;
 
-    public HashSet<string>? StyleConstantTagVariables => _styleConstantTagVariables;
+    public HashSet<string>? StyleConstantTagVariables => ExtractFontVars ? _styleConstantTagVariables ??= GetFontValues(FontTagType.Constant) : null;
 
-    [MemberNotNullWhen(true, nameof(_styleTagVariables), nameof(StyleTagVariables), nameof(_styleConstantTagVariables), nameof(StyleConstantTagVariables))]
+    [MemberNotNullWhen(true, nameof(StyleTagVariables), nameof(StyleConstantTagVariables))]
     public bool ExtractFontVars { get; }
 
-    public bool RemoveHltNameFromStyleTags { get; set; }
+    public bool RemoveHltNameFromStyleTags { get; private set; }
 
-    public bool RemoveHltNameFromConstantTags { get; set; }
+    public bool RemoveHltNameFromConstantTags { get; private set; }
 
-    public bool UndoHltNameReplacementForStyleTags { get; set; }
+    public bool UndoHltNameReplacementForStyleTags { get; private set; }
 
-    public bool UndoHltNameReplacementForConstantTags { get; set; }
+    public bool UndoHltNameReplacementForConstantTags { get; private set; }
 
     public static GameStringParser GetInstance(string gameString, StormLocale gameStringLocale = StormLocale.ENUS, bool extractFontVars = false)
     {
         return new GameStringParser(gameString, gameStringLocale, extractFontVars);
     }
 
-    // parses (which also extracts the font vars) without building an output string
+    // parses without building an output string
     public void EnsureParsed()
     {
         if (_isConstructed)
@@ -140,11 +137,33 @@ internal sealed class GameStringParser
     public void AddStyleVarsWithReplacement(string styleVar, string replacement, bool preserve)
     {
         AddReplacement(ref _valueByStyleVar, styleVar, replacement, preserve);
+
+        _styleTagVariables = null;
     }
 
     public void AddStyleConstantVarsWithReplacement(string styleConstantVar, string replacement, bool preserve)
     {
         AddReplacement(ref _valueByStyleConstantVar, styleConstantVar, replacement, preserve);
+
+        _styleConstantTagVariables = null;
+    }
+
+    public void RemoveHltNameFromTags(FontTagType fontTagType, bool undoReplacement)
+    {
+        if (fontTagType == FontTagType.Style)
+        {
+            RemoveHltNameFromStyleTags = true;
+            UndoHltNameReplacementForStyleTags = undoReplacement;
+
+            _styleTagVariables = null;
+        }
+        else if (fontTagType == FontTagType.Constant)
+        {
+            RemoveHltNameFromConstantTags = true;
+            UndoHltNameReplacementForConstantTags = undoReplacement;
+
+            _styleConstantTagVariables = null;
+        }
     }
 
     // kept here instead of read from the CultureInfo, so finding the scaling tags doesn't need to load any culture data
@@ -503,7 +522,16 @@ internal sealed class GameStringParser
                     break;
                 case TextType.SelfCloseTag:
                     if (flags.ColorTags == TagFlag.Include)
+                    {
+                        // it counts as text, so it stays inside the tag it's in and that tag isn't dropped as empty
+                        if (!startTag.IsEmpty)
+                        {
+                            CopyStartTag(buffer, startTag, ref currentOffset);
+                            startTag = [];
+                        }
+
                         CopyIntoBuffer(buffer, ref currentOffset, itemText, false);
+                    }
 
                     break;
                 default:
@@ -581,8 +609,6 @@ internal sealed class GameStringParser
                     }
                     else if (isStartTag)
                     {
-                        PushFontVarFromTag(tagText);
-
                         // nested, so the outer tag is closed before the inner tag and opened again after it
                         if (startTag.HasValue)
                             PushOuterTagEnd(gameString, startTag.Value);
@@ -594,17 +620,15 @@ internal sealed class GameStringParser
                         if (startTag.HasValue)
                             _textStack.Add(new TextRange(startTag.Value, TextType.StartTag));
                     }
-                    else if (startTag.HasValue)
+                    else if (startTag.HasValue && IsTagsMatch(gameString[startTag.Value], tagText))
                     {
-                        if (IsTagsMatch(gameString[startTag.Value], tagText))
-                        {
-                            _textStack.Add(new TextRange(tag, TextType.EndTag));
+                        _textStack.Add(new TextRange(tag, TextType.EndTag));
 
-                            return;
-                        }
+                        return;
                     }
                     else if (IsSelfCloseTag(tagText))
                     {
+                        // also inside of a start tag, since it doesn't nest
                         _textStack.Add(new TextRange(tag, TextType.SelfCloseTag));
                     }
                 }
@@ -800,20 +824,49 @@ internal sealed class GameStringParser
         return false;
     }
 
-    private void PushFontVarFromTag(ReadOnlySpan<char> tag)
+    // the val values of the start tags of the font tag type, taken from each start tag as it's written in the output
+    private HashSet<string> GetFontValues(FontTagType fontTagType)
     {
-        if (!ExtractFontVars || !TryGetFontTagType(tag, out FontTagType fontTagType))
-            return;
+        EnsureParsed();
 
-        // <c val=\"#TooltipNumbers\">
-        // <s val=\"StandardTooltipHeader\">
-        ReadOnlySpan<char> fontTagVal = GetFontTagVal(tag);
-        if (fontTagVal.IsEmpty)
-            return;
+        HashSet<string> fontValues = new(StringComparer.Ordinal);
 
-        HashSet<string> fontVars = fontTagType == FontTagType.Style ? _styleTagVariables : _styleConstantTagVariables;
+        if (_isPlainText)
+            return fontValues;
 
-        fontVars.GetAlternateLookup<ReadOnlySpan<char>>().Add(fontTagVal);
+        HashSet<string>.AlternateLookup<ReadOnlySpan<char>> fontValuesLookup = fontValues.GetAlternateLookup<ReadOnlySpan<char>>();
+        ReadOnlySpan<char> gameString = _description;
+        Span<char> stackBuffer = stackalloc char[256];
+
+        foreach (TextRange item in CollectionsMarshal.AsSpan(_textStack))
+        {
+            if (item.Type != TextType.StartTag)
+                continue;
+
+            // <c val=\"#TooltipNumbers\">
+            // <s val=\"StandardTooltipHeader\">
+            ReadOnlySpan<char> startTag = item.GetText(gameString);
+
+            if (!TryGetFontTagType(startTag, out FontTagType startTagType) || startTagType != fontTagType)
+                continue;
+
+            int tagSize = startTag.Length + GetFontValueReplacementGrowth(startTag);
+
+            char[]? rentedBuffer = null;
+            Span<char> tagBuffer = tagSize <= stackBuffer.Length ? stackBuffer : (rentedBuffer = ArrayPool<char>.Shared.Rent(tagSize));
+
+            int tagLength = 0;
+            CopyStartTag(tagBuffer, startTag, ref tagLength);
+
+            ReadOnlySpan<char> fontTagVal = GetFontTagVal(tagBuffer[..tagLength]);
+            if (!fontTagVal.IsEmpty)
+                fontValuesLookup.Add(fontTagVal);
+
+            if (rentedBuffer is not null)
+                ArrayPool<char>.Shared.Return(rentedBuffer);
+        }
+
+        return fontValues;
     }
 
     private ReplacementLookup? GetReplacements(FontTagType fontTagType) => fontTagType == FontTagType.Style ? _valueByStyleVar : _valueByStyleConstantVar;
