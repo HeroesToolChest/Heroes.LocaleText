@@ -102,7 +102,7 @@ To get the value at a level:
 ```C#
 static double Scaled(double value, double scaling, int level)
 {
-    double result = Math.Floor(value * 4096 + 0.5) / 4096;
+    double result = Math.Round(value * 4096, MidpointRounding.AwayFromZero) / 4096;
 
     for (int i = 0; i < level; i++)
         result = Math.Floor(result * (1 + scaling) * 4096) / 4096;
