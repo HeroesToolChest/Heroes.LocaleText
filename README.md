@@ -102,12 +102,15 @@ To get the value at a level:
 ```C#
 static double Scaled(double value, double scaling, int level)
 {
-    double result = Math.Round(value * 4096, MidpointRounding.AwayFromZero) / 4096;
+    // count in steps of 1/4096, as the game does
+    long steps = (long)Math.Round(value * 4096, MidpointRounding.AwayFromZero);
+    long multiplier = 4096 + (long)Math.Round(scaling * 4096, MidpointRounding.AwayFromZero);
 
+    // >> 12 divides by 4096 and rounds down, also for negative values
     for (int i = 0; i < level; i++)
-        result = Math.Floor(result * (1 + scaling) * 4096) / 4096;
+        steps = steps * multiplier >> 12;
 
-    return result;
+    return steps / 4096.0;
 }
 
 int level = 30; // the hero level
