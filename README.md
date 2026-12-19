@@ -92,12 +92,7 @@ The number shown for a scaling value is its value at level 0, rounded for the to
 | `formula` | How the game works out the value, e.g. `scaled(55.3,0.0400390625)` or `scaled(31,0.0400390625)*48`. |
 | `precision` | The number of decimal places the value is rounded to. |
 
-A formula is made of numbers, `scaled(base,scaling)` terms, the operators `+`, `-`, `*`, and `/`, and parentheses. A negative term after an operator is in its own parentheses, e.g. the `(-3)` in `scaled(5,0.0400390625)-(-3)`.
-
-To get the value at a level:
-1. Replace each `scaled(base,scaling)` in the formula with its value at the level. The game stores numbers in steps of 1/4096: start at `base` rounded to the nearest step, then for each level multiply by `1 + scaling` and round down to a step. The `scaling` is the per-level increase as the game stores it, also in steps of 1/4096, e.g. `0.0400390625` is 164/4096.
-2. Work out the arithmetic. Every operation except the outermost one is in its own parentheses, so working it out with the usual operator precedence gives the game's result.
-3. Round to `precision` decimal places. A value exactly halfway is rounded to the even digit, the same as the game does, e.g. `16.5` is `16` and `1.875` with a precision of `2` is `1.88`.
+To get the value at a level, replace each `scaled(base,scaling)` in the formula with its value at the level, work out the arithmetic, and round the result once, at the end, to `precision` decimal places, with halves to even. HDP's wiki page [Scaled Values at a Level](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level) explains each step, has a formula parser and implementations in other languages, and lists values read in game to check against.
 
 ```C#
 static double Scaled(double value, double scaling, int level)
@@ -123,6 +118,8 @@ double healthAtLevel = Math.Round(Scaled(55.3, 0.0400390625, level), 0, Midpoint
 double shieldAtLevel = Math.Round(Scaled(31, 0.0400390625, level) * 48, 0, MidpointRounding.ToEven);
 // shieldAtLevel: 4831
 ```
+
+On .NET 10, `Math.Round` can rarely be off by one in the last digit from the game, for a value very close to halfway. The wiki page has a `RoundHalfToEven` to use in its place.
 
 `GameStringText` doesn't do this calculation itself, so the attributes need to be read from `RawText`. They always use a period as the decimal separator, whatever the locale, so they can be parsed with `CultureInfo.InvariantCulture`.
 
