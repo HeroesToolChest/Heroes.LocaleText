@@ -1357,17 +1357,17 @@ public class GameStringParserTests
         "deals 55 (+4% per level) damage",
         "deals 55 damage",
         "deals 55 (+4% per level) damage")] // not in a tag
-    public void GetText_FormulaValue_FormulaOnlyKeptInRawText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText, string correctPlainTextWithScaling)
+    public void GetText_LevelExpressionExcludedFromAllButRawText_FormulaOnlyKeptInRawText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText, string correctPlainTextWithScaling)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
 
         // act
         string resultRaw = descriptionParser.GetRawText();
-        string resultColoredText = descriptionParser.GetColoredText(false);
-        string resultColoredTextWithScaling = descriptionParser.GetColoredText(true);
-        string resultPlainText = descriptionParser.GetPlainText(false, false);
-        string resultPlainTextWithScaling = descriptionParser.GetPlainText(false, true);
+        string resultColoredText = descriptionParser.GetColoredText(false, false);
+        string resultColoredTextWithScaling = descriptionParser.GetColoredText(true, false);
+        string resultPlainText = descriptionParser.GetPlainText(false, false, false);
+        string resultPlainTextWithScaling = descriptionParser.GetPlainText(false, true, false);
 
         // assert
         Assert.AreEqual(correctRaw, resultRaw);
@@ -1375,6 +1375,44 @@ public class GameStringParserTests
         Assert.AreEqual(correctColoredTextWithScaling, resultColoredTextWithScaling);
         Assert.AreEqual(correctPlainText, resultPlainText);
         Assert.AreEqual(correctPlainTextWithScaling, resultPlainTextWithScaling);
+    }
+
+    [TestMethod]
+    public void GetText_LevelExpressionByDefault_FormulaKeptInEveryOutput()
+    {
+        // arrange
+        GameStringParser descriptionParser = GameStringParser.GetInstance("restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> Health<n/>per second");
+
+        // act
+        string resultRaw = descriptionParser.GetRawText();
+        string resultColoredText = descriptionParser.GetColoredText(false);
+        string resultColoredTextWithScaling = descriptionParser.GetColoredText(true);
+        string resultPlainText = descriptionParser.GetPlainText(false, false);
+        string resultPlainTextWithNewlines = descriptionParser.GetPlainText(true, false);
+        string resultPlainTextWithScaling = descriptionParser.GetPlainText(false, true);
+        string resultPlainTextWithScalingWithNewlines = descriptionParser.GetPlainText(true, true);
+
+        // assert
+        Assert.AreEqual("restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#ColorGray\">~~0.04~~</c> Health<n/>per second", resultRaw);
+        Assert.AreEqual("restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c> Health<n/>per second", resultColoredText);
+        Assert.AreEqual("restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#ColorGray\"> (+4% per level)</c> Health<n/>per second", resultColoredTextWithScaling);
+        Assert.AreEqual("restores {{55:scaled(55.3,0.0400390625):0}} Health per second", resultPlainText);
+        Assert.AreEqual("restores {{55:scaled(55.3,0.0400390625):0}} Health<n/>per second", resultPlainTextWithNewlines);
+        Assert.AreEqual("restores {{55:scaled(55.3,0.0400390625):0}} (+4% per level) Health per second", resultPlainTextWithScaling);
+        Assert.AreEqual("restores {{55:scaled(55.3,0.0400390625):0}} (+4% per level) Health<n/>per second", resultPlainTextWithScalingWithNewlines);
+    }
+
+    [TestMethod]
+    public void GetRawText_LevelExpressionExcluded_OnlyValueWritten()
+    {
+        // arrange
+        GameStringParser descriptionParser = GameStringParser.GetInstance("restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> Health");
+
+        // act
+        string result = descriptionParser.GetRawText(false);
+
+        // assert
+        Assert.AreEqual("restores <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\">~~0.04~~</c> Health", result);
     }
 
     [TestMethod]
@@ -1389,7 +1427,7 @@ public class GameStringParserTests
     [DataRow("a {{55:scaled{1,1}:0}} b")] // braces in the formula
     [DataRow("a {{55:scaled(1,1):0} b")] // no closing }}
     [DataRow("a { b } c {")] // single braces
-    public void GetText_NotAFormulaValue_LeftAsText(string text)
+    public void GetText_NotALevelExpression_LeftAsText(string text)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
@@ -1404,7 +1442,7 @@ public class GameStringParserTests
     }
 
     [TestMethod]
-    public void GetPlainText_FormulaValueAfterAnExtraBrace_ExtraBraceIsText()
+    public void GetPlainText_LevelExpressionAfterAnExtraBrace_ExtraBraceIsText()
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance("a {{{55:scaled(55.3,0.0400390625):0}} b");
@@ -1412,20 +1450,22 @@ public class GameStringParserTests
         // act
         string resultRaw = descriptionParser.GetRawText();
         string resultPlainText = descriptionParser.GetPlainText(false, false);
+        string resultPlainTextWithoutFormula = descriptionParser.GetPlainText(false, false, false);
 
         // assert
         Assert.AreEqual("a {{{55:scaled(55.3,0.0400390625):0}} b", resultRaw);
-        Assert.AreEqual("a {55 b", resultPlainText);
+        Assert.AreEqual("a {{{55:scaled(55.3,0.0400390625):0}} b", resultPlainText);
+        Assert.AreEqual("a {55 b", resultPlainTextWithoutFormula);
     }
 
     [TestMethod]
-    public void GetPlainText_FormulaValueWithCommaAndDeDe_WritesValue()
+    public void GetPlainText_LevelExpressionExcludedWithCommaAndDeDe_WritesValue()
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance("deals {{3,75:scaled(2.5,0.044921875)*1.5:2}}~~0,045~~ damage", StormLocale.DEDE);
 
         // act
-        string result = descriptionParser.GetPlainText(false, true);
+        string result = descriptionParser.GetPlainText(false, true, false);
 
         // assert
         Assert.AreEqual("deals 3,75 (+4,5\u00A0% pro Stufe) damage", result); // a non-breaking space before the %

@@ -49,10 +49,10 @@ internal sealed partial class GameStringParser
         return true;
     }
 
-    // the inside of a {{value:formula:precision}}, e.g. 1488:scaled(31,0.0400390625)*48:0
+    // the inside of a level expression {{value:formula:precision}}, e.g. 1488:scaled(31,0.0400390625)*48:0
     // the value is as the tooltip shows it (a leading minus, then digits), the formula is anything without tag characters or braces,
     // and the precision is digits. The formula has no colons, so the first and last colons split the three parts
-    private static bool IsFormulaValue(ReadOnlySpan<char> content, char decimalSeparator)
+    private static bool IsLevelExpression(ReadOnlySpan<char> content, char decimalSeparator)
     {
         int valueEnd = content.IndexOf(':');
         int formulaEnd = content.LastIndexOf(':');
@@ -173,15 +173,15 @@ internal sealed partial class GameStringParser
             {
                 bool pushedText = PushNormalText();
 
-                if (TryParseFormulaValue(gameString, out Range tag))
+                if (TryParseLevelExpression(gameString, out Range tag))
                 {
-                    _textStack.Add(new TextRange(tag, TextType.FormulaValue));
+                    _textStack.Add(new TextRange(tag, TextType.LevelExpression));
 
                     _startingIndex = _index;
                 }
                 else if (pushedText)
                 {
-                    // not a formula value, so take back the text and let it carry on past the {
+                    // not a level expression, so take back the text and let it carry on past the {
                     _textStack.RemoveAt(_textStack.Count - 1);
                 }
             }
@@ -295,12 +295,12 @@ internal sealed partial class GameStringParser
     }
 
     // the current index is at the first { of a {{, e.g. {{1488:scaled(31,0.0400390625)*48:0}}
-    private bool TryParseFormulaValue(ReadOnlySpan<char> gameString, out Range tag)
+    private bool TryParseLevelExpression(ReadOnlySpan<char> gameString, out Range tag)
     {
         int contentStart = _index + 2;
         int contentLength = gameString[contentStart..].IndexOf("}}");
 
-        if (contentLength >= 0 && IsFormulaValue(gameString.Slice(contentStart, contentLength), _decimalSeparator))
+        if (contentLength >= 0 && IsLevelExpression(gameString.Slice(contentStart, contentLength), _decimalSeparator))
         {
             int tagEnd = contentStart + contentLength + 2;
 
@@ -312,7 +312,7 @@ internal sealed partial class GameStringParser
 
         tag = default;
 
-        // only past the first {, so a formula value that comes after an extra { (e.g. {{{5:scaled(5,0.04):0}}) is still found
+        // only past the first {, so a level expression that comes after an extra { (e.g. {{{5:scaled(5,0.04):0}}) is still found
         _index++;
 
         return false;

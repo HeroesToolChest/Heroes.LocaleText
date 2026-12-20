@@ -11,5 +11,5 @@ internal enum TextType
     ErrorTag,
     MissingEndTag,
     SpaceTag,
-    FormulaValue,
+    LevelExpression,
 }

@@ -36,6 +36,27 @@ public class GameStringText
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private string? _coloredTextWithScaling;
 
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInRawText = true;
+
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInPlainText = true;
+
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInPlainTextWithNewlines = true;
+
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInPlainTextWithScaling = true;
+
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInPlainTextWithScalingWithNewlines = true;
+
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInColoredText = true;
+
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private bool _includeLevelExpressionsInColoredTextWithScaling = true;
+
     /// <summary>
     /// Initializes a new instance of the <see cref="GameStringText"/> class.
     /// </summary>
@@ -68,14 +89,14 @@ public class GameStringText
     /// Any font value replacements are applied.
     /// </para>
     /// <para>
-    /// A value written as <c>{{value:formula:precision}}</c> is kept as is, for working out the value at a level. The other properties only have its value.
+    /// A level expression, a value written as <c>{{value:formula:precision}}</c> for working out the value at a level, is kept as is, unless <see cref="IncludeLevelExpressionsInRawText"/> is <see langword="false"/>.
     /// </para>
     /// <para>
     /// Example:<br/>
     /// Fires a laser that deals &lt;c val="#TooltipNumbers"&gt;200&lt;/c&gt;&lt;c val="#ColorGray"&gt;~~0.04~~&lt;/c&gt; damage.&lt;n/&gt;Does not affect minions.
     /// </para>
     /// </summary>
-    public string RawText => _rawText ??= _descriptionParser.GetRawText();
+    public string RawText => _rawText ??= _descriptionParser.GetRawText(_includeLevelExpressionsInRawText);
 
     /// <summary>
     /// <para>Gets the gamestring as text only.</para>
@@ -85,7 +106,7 @@ public class GameStringText
     /// Fires a laser that deals 200 damage. Does not affect minions.
     /// </para>
     /// </summary>
-    public string PlainText => _plainText ??= _descriptionParser.GetPlainText(false, false);
+    public string PlainText => _plainText ??= _descriptionParser.GetPlainText(false, false, _includeLevelExpressionsInPlainText);
 
     /// <summary>
     /// <para>Gets the gamestring as text only.</para>
@@ -95,7 +116,7 @@ public class GameStringText
     /// Fires a laser that deals 200 damage.&lt;n/&gt;Does not affect minions.
     /// </para>
     /// </summary>
-    public string PlainTextWithNewlines => _plainTextWithNewlines ??= _descriptionParser.GetPlainText(true, false);
+    public string PlainTextWithNewlines => _plainTextWithNewlines ??= _descriptionParser.GetPlainText(true, false, _includeLevelExpressionsInPlainTextWithNewlines);
 
     /// <summary>
     /// <para>Gets the gamestring as text only.</para>
@@ -105,7 +126,7 @@ public class GameStringText
     /// Fires a laser that deals 200 (+4% per level) damage. Does not affect minions.
     /// </para>
     /// </summary>
-    public string PlainTextWithScaling => _plainTextWithScaling ??= _descriptionParser.GetPlainText(false, true);
+    public string PlainTextWithScaling => _plainTextWithScaling ??= _descriptionParser.GetPlainText(false, true, _includeLevelExpressionsInPlainTextWithScaling);
 
     /// <summary>
     /// <para>Gets the gamestring as text only.</para>
@@ -115,7 +136,7 @@ public class GameStringText
     /// Fires a laser that deals 200 (+4% per level) damage.&lt;n/&gt;Does not affect minions.
     /// </para>
     /// </summary>
-    public string PlainTextWithScalingWithNewlines => _plainTextWithScalingWithNewlines ??= _descriptionParser.GetPlainText(true, true);
+    public string PlainTextWithScalingWithNewlines => _plainTextWithScalingWithNewlines ??= _descriptionParser.GetPlainText(true, true, _includeLevelExpressionsInPlainTextWithScalingWithNewlines);
 
     /// <summary>
     /// <para>Gets the gamestring with xml tags and newlines. Once the tags are rendered, this is what appears in-game for text and tooltips.</para>
@@ -125,7 +146,7 @@ public class GameStringText
     /// Fires a laser that deals &lt;c val="#TooltipNumbers"&gt;200&lt;/c&gt; damage.&lt;n/&gt;Does not affect minions.
     /// </para>
     /// </summary>
-    public string ColoredText => _coloredText ??= _descriptionParser.GetColoredText(false);
+    public string ColoredText => _coloredText ??= _descriptionParser.GetColoredText(false, _includeLevelExpressionsInColoredText);
 
     /// <summary>
     /// <para>Gets the gamestring with xml tags, newlines, and scaling info.</para>
@@ -135,7 +156,154 @@ public class GameStringText
     /// Fires a laser that deals &lt;c val="#TooltipNumbers"&gt;200&lt;/c&gt;&lt;c val="#ColorGray"&gt; (+4% per level)&lt;/c&gt; damage.&lt;n/&gt;Does not affect minions.
     /// </para>
     /// </summary>
-    public string ColoredTextWithScaling => _coloredTextWithScaling ??= _descriptionParser.GetColoredText(true);
+    public string ColoredTextWithScaling => _coloredTextWithScaling ??= _descriptionParser.GetColoredText(true, _includeLevelExpressionsInColoredTextWithScaling);
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="RawText"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInRawText
+    {
+        get
+        {
+            return _includeLevelExpressionsInRawText;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInRawText == value)
+                return;
+
+            _includeLevelExpressionsInRawText = value;
+            _rawText = null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="PlainText"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInPlainText
+    {
+        get
+        {
+            return _includeLevelExpressionsInPlainText;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInPlainText == value)
+                return;
+
+            _includeLevelExpressionsInPlainText = value;
+            _plainText = null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="PlainTextWithNewlines"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInPlainTextWithNewlines
+    {
+        get
+        {
+            return _includeLevelExpressionsInPlainTextWithNewlines;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInPlainTextWithNewlines == value)
+                return;
+
+            _includeLevelExpressionsInPlainTextWithNewlines = value;
+            _plainTextWithNewlines = null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="PlainTextWithScaling"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInPlainTextWithScaling
+    {
+        get
+        {
+            return _includeLevelExpressionsInPlainTextWithScaling;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInPlainTextWithScaling == value)
+                return;
+
+            _includeLevelExpressionsInPlainTextWithScaling = value;
+            _plainTextWithScaling = null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="PlainTextWithScalingWithNewlines"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInPlainTextWithScalingWithNewlines
+    {
+        get
+        {
+            return _includeLevelExpressionsInPlainTextWithScalingWithNewlines;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInPlainTextWithScalingWithNewlines == value)
+                return;
+
+            _includeLevelExpressionsInPlainTextWithScalingWithNewlines = value;
+            _plainTextWithScalingWithNewlines = null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="ColoredText"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInColoredText
+    {
+        get
+        {
+            return _includeLevelExpressionsInColoredText;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInColoredText == value)
+                return;
+
+            _includeLevelExpressionsInColoredText = value;
+            _coloredText = null;
+        }
+    }
+
+    /// <summary>
+    /// <para>Gets or sets a value indicating whether <see cref="ColoredTextWithScaling"/> keeps each level expression, a value written as <c>{{value:formula:precision}}</c>, as is. The default is <see langword="true"/>.</para>
+    /// <para>If <see langword="false"/>, only the level expression's value is written, e.g. <c>{{55:scaled(55.3,0.0400390625):0}}</c> becomes <c>55</c>.</para>
+    /// </summary>
+    public bool IncludeLevelExpressionsInColoredTextWithScaling
+    {
+        get
+        {
+            return _includeLevelExpressionsInColoredTextWithScaling;
+        }
+
+        set
+        {
+            if (_includeLevelExpressionsInColoredTextWithScaling == value)
+                return;
+
+            _includeLevelExpressionsInColoredTextWithScaling = value;
+            _coloredTextWithScaling = null;
+        }
+    }
 
     /// <summary>
     /// Gets the localization used for the gamestring.

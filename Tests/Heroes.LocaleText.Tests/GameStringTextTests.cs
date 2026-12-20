@@ -136,10 +136,13 @@ public class GameStringTextTests
     }
 
     [TestMethod]
-    public void ColoredTextWithScaling_FormulaValueAndDeDe_WritesValueAndScalingInLocale()
+    public void ColoredTextWithScaling_LevelExpressionExcludedAndDeDe_WritesValueAndScalingInLocale()
     {
         // arrange
-        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{3,75:scaled(2.5,0.044921875)*1.5:2}}<c val=\"#ColorGray\">~~0.045~~</c></c> damage", StormLocale.DEDE);
+        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{3,75:scaled(2.5,0.044921875)*1.5:2}}<c val=\"#ColorGray\">~~0.045~~</c></c> damage", StormLocale.DEDE)
+        {
+            IncludeLevelExpressionsInColoredTextWithScaling = false,
+        };
 
         // act
         string result = gameStringText.ColoredTextWithScaling;
@@ -149,10 +152,13 @@ public class GameStringTextTests
     }
 
     [TestMethod]
-    public void ColoredTextWithScaling_FormulaValueAndFontValueReplacement_RemovesFormulaAndKeepsReplacement()
+    public void ColoredTextWithScaling_LevelExpressionExcludedAndFontValueReplacement_RemovesFormulaAndKeepsReplacement()
     {
         // arrange
-        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage");
+        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage")
+        {
+            IncludeLevelExpressionsInColoredTextWithScaling = false,
+        };
         gameStringText.AddFontValueReplacement("#ColorGray", "#Gray", FontTagType.Constant, true);
 
         // act
@@ -162,6 +168,80 @@ public class GameStringTextTests
         // assert
         Assert.AreEqual("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#Gray\" hlt-name=\"#ColorGray\">~~0.04~~</c> damage", resultRaw);
         Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c><c val=\"#Gray\" hlt-name=\"#ColorGray\"> (+4% per level)</c> damage", resultColoredTextWithScaling);
+    }
+
+    [TestMethod]
+    public void Properties_LevelExpressionByDefault_KeepsFormulaInEveryProperty()
+    {
+        // arrange
+        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage<n/>to enemies");
+
+        // act
+
+        // assert
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInRawText);
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInPlainText);
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInPlainTextWithNewlines);
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInPlainTextWithScaling);
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInPlainTextWithScalingWithNewlines);
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInColoredText);
+        Assert.IsTrue(gameStringText.IncludeLevelExpressionsInColoredTextWithScaling);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#ColorGray\">~~0.04~~</c> damage<n/>to enemies", gameStringText.RawText);
+        Assert.AreEqual("deals {{55:scaled(55.3,0.0400390625):0}} damage to enemies", gameStringText.PlainText);
+        Assert.AreEqual("deals {{55:scaled(55.3,0.0400390625):0}} damage<n/>to enemies", gameStringText.PlainTextWithNewlines);
+        Assert.AreEqual("deals {{55:scaled(55.3,0.0400390625):0}} (+4% per level) damage to enemies", gameStringText.PlainTextWithScaling);
+        Assert.AreEqual("deals {{55:scaled(55.3,0.0400390625):0}} (+4% per level) damage<n/>to enemies", gameStringText.PlainTextWithScalingWithNewlines);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c> damage<n/>to enemies", gameStringText.ColoredText);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#ColorGray\"> (+4% per level)</c> damage<n/>to enemies", gameStringText.ColoredTextWithScaling);
+    }
+
+    [TestMethod]
+    public void Properties_LevelExpressionExcludedFromEveryProperty_OnlyValueWritten()
+    {
+        // arrange
+        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage<n/>to enemies")
+        {
+            IncludeLevelExpressionsInRawText = false,
+            IncludeLevelExpressionsInPlainText = false,
+            IncludeLevelExpressionsInPlainTextWithNewlines = false,
+            IncludeLevelExpressionsInPlainTextWithScaling = false,
+            IncludeLevelExpressionsInPlainTextWithScalingWithNewlines = false,
+            IncludeLevelExpressionsInColoredText = false,
+            IncludeLevelExpressionsInColoredTextWithScaling = false,
+        };
+
+        // act
+
+        // assert
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\">~~0.04~~</c> damage<n/>to enemies", gameStringText.RawText);
+        Assert.AreEqual("deals 55 damage to enemies", gameStringText.PlainText);
+        Assert.AreEqual("deals 55 damage<n/>to enemies", gameStringText.PlainTextWithNewlines);
+        Assert.AreEqual("deals 55 (+4% per level) damage to enemies", gameStringText.PlainTextWithScaling);
+        Assert.AreEqual("deals 55 (+4% per level) damage<n/>to enemies", gameStringText.PlainTextWithScalingWithNewlines);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c> damage<n/>to enemies", gameStringText.ColoredText);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\"> (+4% per level)</c> damage<n/>to enemies", gameStringText.ColoredTextWithScaling);
+    }
+
+    [TestMethod]
+    public void IncludeLevelExpressionsInPlainText_ChangedAfterRead_ClearsOnlyThatCache()
+    {
+        // arrange
+        GameStringText gameStringText = new("deals {{55:scaled(55.3,0.0400390625):0}} damage");
+        string firstPlainText = gameStringText.PlainText;
+        string firstColoredText = gameStringText.ColoredText;
+
+        // act
+        gameStringText.IncludeLevelExpressionsInPlainText = false;
+        string secondPlainText = gameStringText.PlainText;
+        string secondColoredText = gameStringText.ColoredText;
+        gameStringText.IncludeLevelExpressionsInPlainText = true;
+        string thirdPlainText = gameStringText.PlainText;
+
+        // assert
+        Assert.AreEqual("deals {{55:scaled(55.3,0.0400390625):0}} damage", firstPlainText);
+        Assert.AreEqual("deals 55 damage", secondPlainText);
+        Assert.AreSame(firstColoredText, secondColoredText);
+        Assert.AreEqual("deals {{55:scaled(55.3,0.0400390625):0}} damage", thirdPlainText);
     }
 
     [TestMethod]

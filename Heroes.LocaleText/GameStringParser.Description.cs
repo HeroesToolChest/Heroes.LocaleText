@@ -11,10 +11,10 @@ internal sealed partial class GameStringParser
 {
     private static readonly NumberFormatInfo _commaDecimalNumberFormat = NumberFormatInfo.ReadOnly(new NumberFormatInfo() { NumberDecimalSeparator = "," });
 
-    // the value of a {{value:formula:precision}}, the number the tooltip shows
-    private static ReadOnlySpan<char> GetFormulaValueNumber(ReadOnlySpan<char> formulaValue)
+    // the value of a level expression {{value:formula:precision}}, the number the tooltip shows
+    private static ReadOnlySpan<char> GetLevelExpressionValue(ReadOnlySpan<char> levelExpression)
     {
-        ReadOnlySpan<char> content = formulaValue[2..];
+        ReadOnlySpan<char> content = levelExpression[2..];
 
         return content[..content.IndexOf(':')];
     }
@@ -110,7 +110,7 @@ internal sealed partial class GameStringParser
                         CopyIntoBuffer(buffer, ref currentOffset, itemText, false);
 
                     break;
-                case TextType.FormulaValue:
+                case TextType.LevelExpression:
                     // it's the value's text, so it opens the tag it's in
                     if (flags.ColorTags == TagFlag.Include && !startTag.IsEmpty)
                     {
@@ -118,8 +118,8 @@ internal sealed partial class GameStringParser
                         startTag = [];
                     }
 
-                    // the formula and precision are for working out the value at a level, so they're only kept with the scaling value (~~x~~)
-                    CopyIntoBuffer(buffer, ref currentOffset, flags.ScalingTag == TagFlag.Include ? itemText : GetFormulaValueNumber(itemText), false);
+                    // the formula and precision are for working out the value at a level, without them only the value is written
+                    CopyIntoBuffer(buffer, ref currentOffset, flags.LevelExpression == TagFlag.Include ? itemText : GetLevelExpressionValue(itemText), false);
 
                     break;
                 case TextType.SelfCloseTag:

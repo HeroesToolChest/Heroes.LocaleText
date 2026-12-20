@@ -13,7 +13,7 @@ internal sealed partial class GameStringParser
 {
     private static readonly SearchValues<char> _specialChars = SearchValues.Create(['<', '~', '#', '%', '{']);
 
-    // a formula in a {{value:formula:precision}} has operators and parentheses, but none of these
+    // a formula in a level expression {{value:formula:precision}} has operators and parentheses, but none of these
     private static readonly SearchValues<char> _formulaInvalidChars = SearchValues.Create(['<', '>', '{', '}', '~']);
 
     private readonly string _description;
@@ -90,7 +90,7 @@ internal sealed partial class GameStringParser
             _textStack[0].Length == gameString.Length;
     }
 
-    public string GetRawText()
+    public string GetRawText(bool includeLevelExpressions = true)
     {
         return BuildDescription(new GameStringFlags()
         {
@@ -99,10 +99,11 @@ internal sealed partial class GameStringParser
             NewLineTag = TagFlag.Include,
             ErrorTag = TagFlag.Include,
             SpaceTag = TagFlag.Include,
+            LevelExpression = includeLevelExpressions ? TagFlag.Include : TagFlag.None,
         });
     }
 
-    public string GetPlainText(bool includeNewLineTags, bool includeScaling)
+    public string GetPlainText(bool includeNewLineTags, bool includeScaling, bool includeLevelExpressions = true)
     {
         return BuildDescription(new GameStringFlags()
         {
@@ -111,10 +112,11 @@ internal sealed partial class GameStringParser
             NewLineTag = includeNewLineTags ? TagFlag.Include : TagFlag.Eval,
             ErrorTag = TagFlag.None,
             SpaceTag = TagFlag.Eval,
+            LevelExpression = includeLevelExpressions ? TagFlag.Include : TagFlag.None,
         });
     }
 
-    public string GetColoredText(bool includeScaling)
+    public string GetColoredText(bool includeScaling, bool includeLevelExpressions = true)
     {
         return BuildDescription(new GameStringFlags()
         {
@@ -123,6 +125,7 @@ internal sealed partial class GameStringParser
             NewLineTag = TagFlag.Include,
             ErrorTag = TagFlag.None,
             SpaceTag = TagFlag.Eval,
+            LevelExpression = includeLevelExpressions ? TagFlag.Include : TagFlag.None,
         });
     }
 

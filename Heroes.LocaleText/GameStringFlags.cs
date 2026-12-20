@@ -11,4 +11,7 @@ internal readonly struct GameStringFlags
     public TagFlag ErrorTag { get; init; }
 
     public TagFlag SpaceTag { get; init; }
+
+    // Include keeps the whole level expression {{value:formula:precision}}, otherwise only its value is written
+    public TagFlag LevelExpression { get; init; }
 }
