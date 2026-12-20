@@ -97,16 +97,16 @@ internal sealed partial class GameStringParser
                     }
 
                     break;
-                case TextType.ScalingTag:
-                    if (flags.ScalingTag != TagFlag.None && flags.ColorTags == TagFlag.Include && !startTag.IsEmpty)
+                case TextType.ScalingToken:
+                    if (flags.ScalingToken != TagFlag.None && flags.ColorTags == TagFlag.Include && !startTag.IsEmpty)
                     {
                         CopyStartTag(buffer, startTag, ref currentOffset);
                         startTag = [];
                     }
 
-                    if (flags.ScalingTag == TagFlag.Eval && TryParseScalingValue(itemText.Trim('~'), out double scaleValue))
+                    if (flags.ScalingToken == TagFlag.Eval && TryParseScalingValue(itemText.Trim('~'), out double scaleValue))
                         CopyScalingText(buffer, ref currentOffset, scaleValue);
-                    else if (flags.ScalingTag == TagFlag.Include)
+                    else if (flags.ScalingToken == TagFlag.Include)
                         CopyIntoBuffer(buffer, ref currentOffset, itemText, false);
 
                     break;
@@ -137,8 +137,8 @@ internal sealed partial class GameStringParser
 
                     break;
                 default:
-                    // an excluded error tag doesn't count as text, so a start tag before it stays pending (and is dropped if the tag ends up empty)
-                    if (item.Type == TextType.ErrorTag && flags.ErrorTag != TagFlag.Include)
+                    // an excluded error token doesn't count as text, so a start tag before it stays pending (and is dropped if the tag ends up empty)
+                    if (item.Type == TextType.ErrorToken && flags.ErrorToken != TagFlag.Include)
                         break;
 
                     if (flags.ColorTags == TagFlag.Include && !startTag.IsEmpty)
@@ -196,10 +196,10 @@ internal sealed partial class GameStringParser
                     if (flags.ColorTags == TagFlag.Include)
                         sum += current.Length;
                     break;
-                case TextType.ScalingTag:
-                    if (flags.ScalingTag == TagFlag.Include)
+                case TextType.ScalingToken:
+                    if (flags.ScalingToken == TagFlag.Include)
                         sum += current.Length;
-                    else if (flags.ScalingTag == TagFlag.Eval)
+                    else if (flags.ScalingToken == TagFlag.Eval)
                         sum += 21 + current.Length; // 21 largest min text
                     break;
                 default:

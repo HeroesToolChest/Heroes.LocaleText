@@ -9,9 +9,9 @@ namespace Heroes.LocaleText;
 public class GameStringText
 {
     /// <summary>
-    /// The error tag string.
+    /// The error token.
     /// </summary>
-    public const string ErrorTag = "##ERROR##";
+    public const string ErrorToken = "##ERROR##";
 
     private readonly GameStringParser _descriptionParser;
 
@@ -63,8 +63,8 @@ public class GameStringText
     /// <param name="text">A gamestring that has had its data references computed but hasn't been turned into readable text yet. Don't pass in the output of <see cref="PlainText"/> or <see cref="ColoredText"/>.</param>
     /// <param name="gameStringLocale">
     /// The localization of the <paramref name="text"/>. This is just used for the scaling text.
-    /// The scaling value (e.g. <c>~~0,04~~</c>) may use this locale's decimal separator or a period, and the scaling text (e.g. <c>(+4% per level)</c>) is written for this locale.
-    /// If the scaling values only use a period and the scaling text is not needed, then this may be left as the default.
+    /// The scaling token (e.g. <c>~~0,04~~</c>) may use this locale's decimal separator or a period, and the scaling text (e.g. <c>(+4% per level)</c>) is written for this locale.
+    /// If the scaling tokens only use a period and the scaling text is not needed, then this may be left as the default.
     /// </param>
     /// <param name="extractFontValues">
     /// If <see langword="true"/>, the <c>val</c> values of the style and constant tags are collected in <see cref="FontStyleValues"/> and <see cref="FontConstantValues"/>.
@@ -83,7 +83,7 @@ public class GameStringText
 
     /// <summary>
     /// <para>Gets the raw text. Unmatched tags have been fixed and nested tags have been modified into unnested tags.</para>
-    /// <para>Contains the xml tags, scaling data <c>~~x~~</c>, and newlines <c>&lt;n/&gt;</c>. It can also contain error tags <c>##ERROR##</c>.</para>
+    /// <para>Contains the xml tags, scaling tokens <c>~~x~~</c>, and newlines <c>&lt;n/&gt;</c>. It can also contain error tokens <c>##ERROR##</c>.</para>
     /// <para>
     /// Tag names are lowercased, extra spaces in tags are removed, the newline tags <c>&lt;n&gt;</c> and <c>&lt;/n&gt;</c> become <c>&lt;n/&gt;</c>, and empty tags are removed.
     /// Any font value replacements are applied.
@@ -140,7 +140,7 @@ public class GameStringText
 
     /// <summary>
     /// <para>Gets the gamestring with xml tags and newlines. Once the tags are rendered, this is what appears in-game for text and tooltips.</para>
-    /// <para>No scaling info or error tags. Any font value replacements are applied.</para>
+    /// <para>No scaling info or error tokens. Any font value replacements are applied.</para>
     /// <para>
     /// Example:<br/>
     /// Fires a laser that deals &lt;c val="#TooltipNumbers"&gt;200&lt;/c&gt; damage.&lt;n/&gt;Does not affect minions.

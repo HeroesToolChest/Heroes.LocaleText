@@ -157,15 +157,15 @@ internal sealed partial class GameStringParser
             {
                 bool pushedText = PushNormalText();
 
-                if (TryParseScalingTag(gameString, out Range tag))
+                if (TryParseScalingToken(gameString, out Range tag))
                 {
-                    _textStack.Add(new TextRange(tag, TextType.ScalingTag));
+                    _textStack.Add(new TextRange(tag, TextType.ScalingToken));
 
                     _startingIndex = _index;
                 }
                 else if (pushedText)
                 {
-                    // not a scaling tag, so take back the text and let it carry on past the ~~
+                    // not a scaling token, so take back the text and let it carry on past the ~~
                     _textStack.RemoveAt(_textStack.Count - 1);
                 }
             }
@@ -189,22 +189,22 @@ internal sealed partial class GameStringParser
             {
                 bool pushedText = PushNormalText();
 
-                if (TryParseErrorTag(gameString, out Range tag))
+                if (TryParseErrorToken(gameString, out Range tag))
                 {
-                    _textStack.Add(new TextRange(tag, TextType.ErrorTag));
+                    _textStack.Add(new TextRange(tag, TextType.ErrorToken));
 
                     _startingIndex = _index;
                 }
                 else if (pushedText)
                 {
-                    // not an error tag, so take back the text and let it carry on past the ##
+                    // not an error token, so take back the text and let it carry on past the ##
                     _textStack.RemoveAt(_textStack.Count - 1);
                 }
             }
-            else if (gameString[_index] == '%' && _index == _startingIndex && _textStack.Count > 0 && _textStack[^1].Type == TextType.ScalingTag)
+            else if (gameString[_index] == '%' && _index == _startingIndex && _textStack.Count > 0 && _textStack[^1].Type == TextType.ScalingToken)
             {
-                // only when the percent is right after the scaling tag, otherwise the text in between would get moved too
-                // push the percent as text, then swap it in front of the scaling tag
+                // only when the percent is right after the scaling token, otherwise the text in between would get moved too
+                // push the percent as text, then swap it in front of the scaling token
                 _index++;
 
                 PushNormalText();
@@ -273,7 +273,7 @@ internal sealed partial class GameStringParser
     }
 
     // the current index is at the first ~ of a ~~
-    private bool TryParseScalingTag(ReadOnlySpan<char> gameString, out Range tag)
+    private bool TryParseScalingToken(ReadOnlySpan<char> gameString, out Range tag)
     {
         int valueStart = _index + 2;
         int valueLength = gameString[valueStart..].IndexOf("~~");
@@ -319,11 +319,11 @@ internal sealed partial class GameStringParser
     }
 
     // the current index is at the first # of a ##
-    private bool TryParseErrorTag(ReadOnlySpan<char> gameString, out Range tag)
+    private bool TryParseErrorToken(ReadOnlySpan<char> gameString, out Range tag)
     {
-        if (gameString[_index..].StartsWith(GameStringText.ErrorTag, StringComparison.Ordinal))
+        if (gameString[_index..].StartsWith(GameStringText.ErrorToken, StringComparison.Ordinal))
         {
-            int tagEnd = _index + GameStringText.ErrorTag.Length;
+            int tagEnd = _index + GameStringText.ErrorToken.Length;
 
             tag = new Range(_index, tagEnd);
             _index = tagEnd;
@@ -333,7 +333,7 @@ internal sealed partial class GameStringParser
 
         tag = default;
 
-        // only past the first #, so an error tag that comes after an extra # (e.g. ###ERROR##) is still found
+        // only past the first #, so an error token that comes after an extra # (e.g. ###ERROR##) is still found
         _index++;
 
         return false;

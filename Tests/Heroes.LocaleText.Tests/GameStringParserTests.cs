@@ -28,7 +28,7 @@ public class GameStringParserTests
     private readonly string _spaceTagDescription3 = "<sp/>À distance";
     private readonly string _spaceTagDescription4 = "</sp>À distance";
     private readonly string _spaceTagDescription5 = "<sp>À distance";
-    private readonly string _scaleTagDescription1 = "aa ~~0.045~~ bb";
+    private readonly string _scaleTokenDescription1 = "aa ~~0.045~~ bb";
     private readonly string _specialCase1 = ":<3z:";
     private readonly string _specialCase2 = "<c val=\"#TooltipNumbers\">:<3z:</c>";
     private readonly string _doubleLessThanCharacter = "Mana.<n/></n><<img path=\"@UI/StormTalentInTextQuestIcon\"/>";
@@ -165,7 +165,7 @@ public class GameStringParserTests
     private readonly string _coloredTextScalingCustomScalingTag = "Deal <c val=\"#TooltipNumbers\">135<c val=\"#ColorGray\">~~0.05~~</c></c> damage to enemies in the area.";
     private readonly string _coloredTextScalingCustomScalingTagCorrected = "Deal <c val=\"#TooltipNumbers\">135</c><c val=\"#ColorGray\"> (+5% per level)</c> damage to enemies in the area.";
 
-    // text with error tag
+    // text with error token
     private readonly string _errorText1 = "<c val=\"#TooltipNumbers\">100##ERROR##~~0.04~~</c> damage per second<n/>";
     private readonly string _errorText1Corrected = "<c val=\"#TooltipNumbers\">100 (+4% per level)</c> damage per second<n/>";
     private readonly string _errorText2 = "<c val=\"FF8000\">Gain <c val=\"#TooltipNumbers\">30##ERROR##%</c> points</c>";
@@ -180,7 +180,7 @@ public class GameStringParserTests
     private readonly string _noScaleText4 = "100~0.04~~ damage per second";
     private readonly string _noScaleText5 = "100~~0.04~ damage per second";
 
-    // no error tag
+    // no error token
     private readonly string _noErrorText1 = "100##hello##<n/> damage per second<n/>";
     private readonly string _noErrorText2 = "100 ERROR##<n/> damage per second<n/>";
     private readonly string _noErrorText3 = "100##ERROR<n/> damage per second<n/>";
@@ -230,7 +230,7 @@ public class GameStringParserTests
         Assert.AreEqual(_normalTagsDescription2, GameStringParser.GetInstance(_duplicateTagsDescription2).GetRawText());
         Assert.AreEqual(_spaceTagDescription1, GameStringParser.GetInstance(_spaceTagDescription1).GetRawText()); // no changes
         Assert.AreEqual(_spaceTagDescription2, GameStringParser.GetInstance(_spaceTagDescription2).GetRawText()); // no changes
-        Assert.AreEqual(_scaleTagDescription1, GameStringParser.GetInstance(_scaleTagDescription1).GetRawText()); // no changes
+        Assert.AreEqual(_scaleTokenDescription1, GameStringParser.GetInstance(_scaleTokenDescription1).GetRawText()); // no changes
         Assert.AreEqual(_specialCase1, GameStringParser.GetInstance(_specialCase1).GetRawText()); // no changes
         Assert.AreEqual(_specialCase2, GameStringParser.GetInstance(_specialCase2).GetRawText()); // no changes
         Assert.AreEqual(_specialCase1, GameStringParser.GetInstance(_specialCase2).GetPlainText(false, false));
@@ -405,7 +405,7 @@ public class GameStringParserTests
     [TestMethod]
     public void LanguageTest_ScalingValueHasLocaleDecimalComma_ReturnsLocalizedScalingText()
     {
-        // same gamestrings as LanguageTest, but the scaling value uses the locale's comma like the rest of the numbers
+        // same gamestrings as LanguageTest, but the scaling token uses the locale's comma like the rest of the numbers
         Assert.AreEqual(_plainTextScalingMeiSnowBlindDeDECorrected, GameStringParser.GetInstance(_meiSnowBlindDeDE.Replace("~~0.045~~", "~~0,045~~", StringComparison.Ordinal), StormLocale.DEDE).GetPlainText(false, true));
         Assert.AreEqual(_meiSnowBlindEsESColorWithScaling, GameStringParser.GetInstance(_meiSnowBlindEsES.Replace("~~0.045~~", "~~0,045~~", StringComparison.Ordinal), StormLocale.ESES).GetColoredText(true));
         Assert.AreEqual(_meiSnowBlindFrFRColorWithScaling, GameStringParser.GetInstance(_meiSnowBlindFrFR.Replace("~~0.045~~", "~~0,045~~", StringComparison.Ordinal), StormLocale.FRFR).GetColoredText(true));
@@ -419,7 +419,7 @@ public class GameStringParserTests
     [DataRow(StormLocale.DEDE, "deals 70 (+4,5 % pro Stufe) damage")]
     [DataRow(StormLocale.FRFR, "deals 70 (+4,5 % par niveau) damage")]
     [DataRow(StormLocale.RURU, "deals 70 (+4,5% за уровень) damage")]
-    public void GetPlainText_ScalingValueHasLocaleDecimalComma_ParsesAsScalingTag(StormLocale stormLocale, string correctPlainTextWithScaling)
+    public void GetPlainText_ScalingValueHasLocaleDecimalComma_ParsesAsScalingToken(StormLocale stormLocale, string correctPlainTextWithScaling)
     {
         // arrange
         string text = "deals <c val=\"#TooltipNumbers\">70~~0,045~~</c> damage";
@@ -442,7 +442,7 @@ public class GameStringParserTests
     [DataRow(StormLocale.KOKR)]
     [DataRow(StormLocale.ZHCN)]
     [DataRow(StormLocale.ZHTW)]
-    public void GetPlainText_ScalingValueHasCommaForPeriodLocale_IsNotAScalingTag(StormLocale stormLocale)
+    public void GetPlainText_ScalingValueHasCommaForPeriodLocale_IsNotAScalingToken(StormLocale stormLocale)
     {
         // arrange
         string text = "deals 70~~0,045~~ damage";
@@ -462,7 +462,7 @@ public class GameStringParserTests
     [DataRow("deals 70~~0.04,5~~ damage")]
     [DataRow("deals 70~~0,04.5~~ damage")]
     [DataRow("deals 70~~0.04.5~~ damage")]
-    public void GetPlainText_ScalingValueHasTwoDecimalSeparators_IsNotAScalingTag(string text)
+    public void GetPlainText_ScalingValueHasTwoDecimalSeparators_IsNotAScalingToken(string text)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text, StormLocale.DEDE);
@@ -491,7 +491,7 @@ public class GameStringParserTests
     }
 
     [TestMethod]
-    public void NoScaleTagTest()
+    public void NoScaleTokenTest()
     {
         Assert.AreEqual(_noScaleText1, GameStringParser.GetInstance(_noScaleText1).GetColoredText(true));
         Assert.AreEqual(_noScaleText2, GameStringParser.GetInstance(_noScaleText2).GetColoredText(true));
@@ -507,7 +507,7 @@ public class GameStringParserTests
     }
 
     [TestMethod]
-    public void NoErrorTagsTest()
+    public void NoErrorTokensTest()
     {
         Assert.AreEqual(_noErrorText1, GameStringParser.GetInstance(_noErrorText1).GetRawText());
         Assert.AreEqual(_noErrorText2, GameStringParser.GetInstance(_noErrorText2).GetRawText());
@@ -1212,7 +1212,7 @@ public class GameStringParserTests
     [DataRow("~~abc")]
     [DataRow("##")]
     [DataRow("##abc")]
-    public void GetText_StartsWithNonScalingOrNonErrorTag_ReturnsSameText(string text)
+    public void GetText_StartsWithNonScalingOrNonErrorToken_ReturnsSameText(string text)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
@@ -1234,7 +1234,7 @@ public class GameStringParserTests
     [DataRow("a<n/>~~b", "a ~~b")]
     [DataRow("<c val=\"#TooltipNumbers\">a</c>~~b", "a~~b")]
     [DataRow("a~~0.04~~~~b", "a~~b")]
-    public void GetPlainText_NonScalingOrNonErrorTagAfterTag_TagIsNotKeptAsText(string text, string correctPlainText)
+    public void GetPlainText_NonScalingOrNonErrorTokenAfterTag_TagIsNotKeptAsText(string text, string correctPlainText)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
@@ -1254,7 +1254,7 @@ public class GameStringParserTests
     [DataRow("<c val=\"#TooltipNumbers\">##ERROR##~~0.04~~</c> damage", "<c val=\"#TooltipNumbers\">##ERROR##~~0.04~~</c> damage", " damage", "<c val=\"#TooltipNumbers\"> (+4% per level)</c> damage", " damage")]
     [DataRow("Deal <c val=\"A\">5<c val=\"B\">##ERROR##</c></c> damage", "Deal <c val=\"A\">5</c><c val=\"B\">##ERROR##</c> damage", "Deal <c val=\"A\">5</c> damage", "Deal <c val=\"A\">5</c> damage", "Deal 5 damage")]
     [DataRow("<c val=\"#TooltipNumbers\">##ERROR##", "<c val=\"#TooltipNumbers\">##ERROR##</c>", "", "", "")]
-    public void GetText_ErrorTagFirstInTag_ErrorTagNotKeptInColoredText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText)
+    public void GetText_ErrorTokenFirstInTag_ErrorTokenNotKeptInColoredText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
@@ -1276,7 +1276,7 @@ public class GameStringParserTests
     [DataRow("###ERROR## text", "# text")]
     [DataRow("a#####ERROR##b", "a###b")]
     [DataRow("<c val=\"#TooltipNumbers\">1###ERROR##</c> damage", "1# damage")]
-    public void GetText_ErrorTagAfterExtraHash_ErrorTagIsFound(string text, string correctPlainText)
+    public void GetText_ErrorTokenAfterExtraHash_ErrorTokenIsFound(string text, string correctPlainText)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
@@ -1293,7 +1293,7 @@ public class GameStringParserTests
     [TestMethod]
     [DataRow("5~~0.5~~% def", "5%~~0.5~~ def", "5% (+50% per level) def")]
     [DataRow("5~~0.5~~ abc% def", "5~~0.5~~ abc% def", "5 (+50% per level) abc% def")]
-    public void GetText_PercentAfterScalingTag_OnlyMovesPercentThatIsRightAfterScalingTag(string text, string correctRaw, string correctPlainTextWithScaling)
+    public void GetText_PercentAfterScalingToken_OnlyMovesPercentThatIsRightAfterScalingToken(string text, string correctRaw, string correctPlainTextWithScaling)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);

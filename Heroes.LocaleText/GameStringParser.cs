@@ -95,9 +95,9 @@ internal sealed partial class GameStringParser
         return BuildDescription(new GameStringFlags()
         {
             ColorTags = TagFlag.Include,
-            ScalingTag = TagFlag.Include,
+            ScalingToken = TagFlag.Include,
             NewLineTag = TagFlag.Include,
-            ErrorTag = TagFlag.Include,
+            ErrorToken = TagFlag.Include,
             SpaceTag = TagFlag.Include,
             LevelExpression = includeLevelExpressions ? TagFlag.Include : TagFlag.None,
         });
@@ -108,9 +108,9 @@ internal sealed partial class GameStringParser
         return BuildDescription(new GameStringFlags()
         {
             ColorTags = TagFlag.None,
-            ScalingTag = includeScaling ? TagFlag.Eval : TagFlag.None,
+            ScalingToken = includeScaling ? TagFlag.Eval : TagFlag.None,
             NewLineTag = includeNewLineTags ? TagFlag.Include : TagFlag.Eval,
-            ErrorTag = TagFlag.None,
+            ErrorToken = TagFlag.None,
             SpaceTag = TagFlag.Eval,
             LevelExpression = includeLevelExpressions ? TagFlag.Include : TagFlag.None,
         });
@@ -121,9 +121,9 @@ internal sealed partial class GameStringParser
         return BuildDescription(new GameStringFlags()
         {
             ColorTags = TagFlag.Include,
-            ScalingTag = includeScaling ? TagFlag.Eval : TagFlag.None,
+            ScalingToken = includeScaling ? TagFlag.Eval : TagFlag.None,
             NewLineTag = TagFlag.Include,
-            ErrorTag = TagFlag.None,
+            ErrorToken = TagFlag.None,
             SpaceTag = TagFlag.Eval,
             LevelExpression = includeLevelExpressions ? TagFlag.Include : TagFlag.None,
         });
@@ -161,7 +161,7 @@ internal sealed partial class GameStringParser
         }
     }
 
-    // kept here instead of read from the CultureInfo, so finding the scaling tags doesn't need to load any culture data
+    // kept here instead of read from the CultureInfo, so finding the scaling tokens doesn't need to load any culture data
     internal static char GetDecimalSeparator(StormLocale stormLocale) => stormLocale switch
     {
         StormLocale.DEDE or
