@@ -136,10 +136,10 @@ public class GameStringTextTests
     }
 
     [TestMethod]
-    public void ColoredTextWithScaling_ScalingTagHasLevelAttributesAndDeDe_RemovesAttributesAndWritesScalingInLocale()
+    public void ColoredTextWithScaling_FormulaValueAndDeDe_WritesValueAndScalingInLocale()
     {
         // arrange
-        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">3,75<c val=\"#ColorGray\" precision=\"2\" formula=\"scaled(3.75,0.044921875)\">~~0.045~~</c></c> damage", StormLocale.DEDE);
+        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{3,75:scaled(2.5,0.044921875)*1.5:2}}<c val=\"#ColorGray\">~~0.045~~</c></c> damage", StormLocale.DEDE);
 
         // act
         string result = gameStringText.ColoredTextWithScaling;
@@ -149,10 +149,10 @@ public class GameStringTextTests
     }
 
     [TestMethod]
-    public void ColoredTextWithScaling_ScalingTagHasLevelAttributesAndFontValueReplacement_RemovesAttributesAndKeepsReplacement()
+    public void ColoredTextWithScaling_FormulaValueAndFontValueReplacement_RemovesFormulaAndKeepsReplacement()
     {
         // arrange
-        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">55<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">~~0.04~~</c></c> damage");
+        GameStringText gameStringText = new("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage");
         gameStringText.AddFontValueReplacement("#ColorGray", "#Gray", FontTagType.Constant, true);
 
         // act
@@ -160,7 +160,7 @@ public class GameStringTextTests
         string resultColoredTextWithScaling = gameStringText.ColoredTextWithScaling;
 
         // assert
-        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c><c val=\"#Gray\" hlt-name=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">~~0.04~~</c> damage", resultRaw);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#Gray\" hlt-name=\"#ColorGray\">~~0.04~~</c> damage", resultRaw);
         Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c><c val=\"#Gray\" hlt-name=\"#ColorGray\"> (+4% per level)</c> damage", resultColoredTextWithScaling);
     }
 

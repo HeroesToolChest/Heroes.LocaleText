@@ -11,7 +11,10 @@ namespace Heroes.LocaleText;
 [SkipLocalsInit]
 internal sealed partial class GameStringParser
 {
-    private static readonly SearchValues<char> _specialChars = SearchValues.Create(['<', '~', '#', '%']);
+    private static readonly SearchValues<char> _specialChars = SearchValues.Create(['<', '~', '#', '%', '{']);
+
+    // a formula in a {{value:formula:precision}} has operators and parentheses, but none of these
+    private static readonly SearchValues<char> _formulaInvalidChars = SearchValues.Create(['<', '>', '{', '}', '~']);
 
     private readonly string _description;
     private readonly StormLocale _gameStringLocale;

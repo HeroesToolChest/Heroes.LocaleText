@@ -49,6 +49,30 @@ internal sealed partial class GameStringParser
         return true;
     }
 
+    // the inside of a {{value:formula:precision}}, e.g. 1488:scaled(31,0.0400390625)*48:0
+    // the value is as the tooltip shows it (a leading minus, then digits), the formula is anything without tag characters or braces,
+    // and the precision is digits. The formula has no colons, so the first and last colons split the three parts
+    private static bool IsFormulaValue(ReadOnlySpan<char> content, char decimalSeparator)
+    {
+        int valueEnd = content.IndexOf(':');
+        int formulaEnd = content.LastIndexOf(':');
+
+        if (valueEnd < 0 || formulaEnd <= valueEnd + 1)
+            return false;
+
+        ReadOnlySpan<char> value = content[..valueEnd];
+        ReadOnlySpan<char> formula = content[(valueEnd + 1)..formulaEnd];
+        ReadOnlySpan<char> precision = content[(formulaEnd + 1)..];
+
+        if (value.StartsWith('-'))
+            value = value[1..];
+
+        return IsDigits(value, decimalSeparator) &&
+            !formula.ContainsAny(_formulaInvalidChars) &&
+            !precision.IsEmpty &&
+            !precision.ContainsAnyExceptInRange('0', '9');
+    }
+
     private void ConstructTextStack(ReadOnlySpan<char> gameString, Range? startTag = null)
     {
         _startingIndex = _index;
@@ -142,6 +166,22 @@ internal sealed partial class GameStringParser
                 else if (pushedText)
                 {
                     // not a scaling tag, so take back the text and let it carry on past the ~~
+                    _textStack.RemoveAt(_textStack.Count - 1);
+                }
+            }
+            else if (gameString[_index] == '{' && _index + 1 < gameString.Length && gameString[_index + 1] == '{')
+            {
+                bool pushedText = PushNormalText();
+
+                if (TryParseFormulaValue(gameString, out Range tag))
+                {
+                    _textStack.Add(new TextRange(tag, TextType.FormulaValue));
+
+                    _startingIndex = _index;
+                }
+                else if (pushedText)
+                {
+                    // not a formula value, so take back the text and let it carry on past the {
                     _textStack.RemoveAt(_textStack.Count - 1);
                 }
             }
@@ -250,6 +290,30 @@ internal sealed partial class GameStringParser
 
         tag = default;
         _index += 2;
+
+        return false;
+    }
+
+    // the current index is at the first { of a {{, e.g. {{1488:scaled(31,0.0400390625)*48:0}}
+    private bool TryParseFormulaValue(ReadOnlySpan<char> gameString, out Range tag)
+    {
+        int contentStart = _index + 2;
+        int contentLength = gameString[contentStart..].IndexOf("}}");
+
+        if (contentLength >= 0 && IsFormulaValue(gameString.Slice(contentStart, contentLength), _decimalSeparator))
+        {
+            int tagEnd = contentStart + contentLength + 2;
+
+            tag = new Range(_index, tagEnd);
+            _index = tagEnd;
+
+            return true;
+        }
+
+        tag = default;
+
+        // only past the first {, so a formula value that comes after an extra { (e.g. {{{5:scaled(5,0.04):0}}) is still found
+        _index++;
 
         return false;
     }

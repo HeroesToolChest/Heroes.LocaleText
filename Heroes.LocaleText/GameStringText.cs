@@ -68,7 +68,7 @@ public class GameStringText
     /// Any font value replacements are applied.
     /// </para>
     /// <para>
-    /// The start tag of a scaling value keeps any attributes it has for working out the value at a level, which are <c>formula</c> and <c>precision</c>.
+    /// A value written as <c>{{value:formula:precision}}</c> is kept as is, for working out the value at a level. The other properties only have its value.
     /// </para>
     /// <para>
     /// Example:<br/>
@@ -130,9 +130,6 @@ public class GameStringText
     /// <summary>
     /// <para>Gets the gamestring with xml tags, newlines, and scaling info.</para>
     /// <para>Same as <see cref="ColoredText"/> but contains the scaling info <c>(+x% per level)</c>.</para>
-    /// <para>
-    /// The <c>formula</c> and <c>precision</c> attributes are removed from the start tag of the scaling info, since they go with the scaling value <c>~~x~~</c> that the scaling info replaces.
-    /// </para>
     /// <para>
     /// Example:<br/>
     /// Fires a laser that deals &lt;c val="#TooltipNumbers"&gt;200&lt;/c&gt;&lt;c val="#ColorGray"&gt; (+4% per level)&lt;/c&gt; damage.&lt;n/&gt;Does not affect minions.

@@ -9,84 +9,14 @@ namespace Heroes.LocaleText;
 /// </content>
 internal sealed partial class GameStringParser
 {
-    // the attributes on a scaling tag's start tag, for working out the value at a level (the formula has operators and parentheses, but is in quotes)
-    private const string _scalingPrecisionAttributeName = "precision";
-    private const string _scalingFormulaAttributeName = "formula";
-
     private static readonly NumberFormatInfo _commaDecimalNumberFormat = NumberFormatInfo.ReadOnly(new NumberFormatInfo() { NumberDecimalSeparator = "," });
 
-    // removes the formula and precision attributes (and the whitespace before each) from a start tag, in place, and returns the new length.
-    // these are the attributes a scaling tag's start tag has for working out the value at a level,
-    // e.g. <c val="#ColorGray" formula="scaled(55.3,0.0400390625)" precision="0"> becomes <c val="#ColorGray">
-    private static int RemoveScalingAttributes(Span<char> tag)
+    // the value of a {{value:formula:precision}}, the number the tooltip shows
+    private static ReadOnlySpan<char> GetFormulaValueNumber(ReadOnlySpan<char> formulaValue)
     {
-        int writeIndex = 0;
-        int readIndex = 0;
+        ReadOnlySpan<char> content = formulaValue[2..];
 
-        while (readIndex < tag.Length)
-        {
-            char current = tag[readIndex];
-
-            if (current == '"')
-            {
-                // a quoted value is copied as is, so its spaces and text aren't mistaken for attributes
-                int endQuoteOffset = tag[(readIndex + 1)..].IndexOf('"');
-                int copyEnd = endQuoteOffset < 0 ? tag.Length : readIndex + endQuoteOffset + 2;
-
-                while (readIndex < copyEnd)
-                    tag[writeIndex++] = tag[readIndex++];
-
-                continue;
-            }
-
-            if (char.IsWhiteSpace(current) && TryGetScalingAttributeEnd(tag, readIndex, out int attributeEnd))
-            {
-                readIndex = attributeEnd;
-
-                continue;
-            }
-
-            tag[writeIndex++] = tag[readIndex++];
-        }
-
-        return writeIndex;
-    }
-
-    // whitespaceIndex is at the whitespace before an attribute, the end is just past the attribute's closing quote
-    private static bool TryGetScalingAttributeEnd(ReadOnlySpan<char> tag, int whitespaceIndex, out int attributeEnd)
-    {
-        attributeEnd = 0;
-
-        int nameStart = whitespaceIndex;
-        while (nameStart < tag.Length && char.IsWhiteSpace(tag[nameStart]))
-            nameStart++;
-
-        int equalsOffset = tag[nameStart..].IndexOf('=');
-        if (equalsOffset < 1)
-            return false;
-
-        ReadOnlySpan<char> name = tag.Slice(nameStart, equalsOffset).TrimEnd();
-
-        if (!name.Equals(_scalingPrecisionAttributeName, StringComparison.OrdinalIgnoreCase) &&
-            !name.Equals(_scalingFormulaAttributeName, StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        int startQuote = nameStart + equalsOffset + 1;
-        while (startQuote < tag.Length && char.IsWhiteSpace(tag[startQuote]))
-            startQuote++;
-
-        if (startQuote >= tag.Length || tag[startQuote] != '"')
-            return false;
-
-        int endQuoteOffset = tag[(startQuote + 1)..].IndexOf('"');
-        if (endQuoteOffset < 0)
-            return false;
-
-        attributeEnd = startQuote + endQuoteOffset + 2;
-
-        return true;
+        return content[..content.IndexOf(':')];
     }
 
     // the value already passed IsDigits, so a comma can only be the decimal separator
@@ -170,20 +100,26 @@ internal sealed partial class GameStringParser
                 case TextType.ScalingTag:
                     if (flags.ScalingTag != TagFlag.None && flags.ColorTags == TagFlag.Include && !startTag.IsEmpty)
                     {
-                        int startTagOffset = currentOffset;
-
                         CopyStartTag(buffer, startTag, ref currentOffset);
                         startTag = [];
-
-                        // the attributes for working out the value at a level go with the scaling value (~~x~~), so they're removed when it's turned into text
-                        if (flags.ScalingTag == TagFlag.Eval)
-                            currentOffset = startTagOffset + RemoveScalingAttributes(buffer[startTagOffset..currentOffset]);
                     }
 
                     if (flags.ScalingTag == TagFlag.Eval && TryParseScalingValue(itemText.Trim('~'), out double scaleValue))
                         CopyScalingText(buffer, ref currentOffset, scaleValue);
                     else if (flags.ScalingTag == TagFlag.Include)
                         CopyIntoBuffer(buffer, ref currentOffset, itemText, false);
+
+                    break;
+                case TextType.FormulaValue:
+                    // it's the value's text, so it opens the tag it's in
+                    if (flags.ColorTags == TagFlag.Include && !startTag.IsEmpty)
+                    {
+                        CopyStartTag(buffer, startTag, ref currentOffset);
+                        startTag = [];
+                    }
+
+                    // the formula and precision are for working out the value at a level, so they're only kept with the scaling value (~~x~~)
+                    CopyIntoBuffer(buffer, ref currentOffset, flags.ScalingTag == TagFlag.Include ? itemText : GetFormulaValueNumber(itemText), false);
 
                     break;
                 case TextType.SelfCloseTag:

@@ -1309,34 +1309,55 @@ public class GameStringParserTests
 
     [TestMethod]
     [DataRow(
-        "restores <c val=\"#TooltipNumbers\">55<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">~~0.04~~</c></c> Health",
-        "restores <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">~~0.04~~</c> Health",
+        "restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> Health",
+        "restores <c val=\"#TooltipNumbers\">{{55:scaled(55.3,0.0400390625):0}}</c><c val=\"#ColorGray\">~~0.04~~</c> Health",
         "restores <c val=\"#TooltipNumbers\">55</c> Health",
         "restores <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\"> (+4% per level)</c> Health",
         "restores 55 Health",
         "restores 55 (+4% per level) Health")]
     [DataRow(
-        "by <c val=\"#TooltipNumbers\">25%<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(25.2,0.050048828125)\">~~0.05~~</c></c>",
-        "by <c val=\"#TooltipNumbers\">25%</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(25.2,0.050048828125)\">~~0.05~~</c>",
+        "by <c val=\"#TooltipNumbers\">{{25:scaled(25.2,0.050048828125):0}}%<c val=\"#ColorGray\">~~0.05~~</c></c>",
+        "by <c val=\"#TooltipNumbers\">{{25:scaled(25.2,0.050048828125):0}}%</c><c val=\"#ColorGray\">~~0.05~~</c>",
         "by <c val=\"#TooltipNumbers\">25%</c>",
         "by <c val=\"#TooltipNumbers\">25%</c><c val=\"#ColorGray\"> (+5% per level)</c>",
         "by 25%",
-        "by 25% (+5% per level)")]
+        "by 25% (+5% per level)")] // the % is after the }}
     [DataRow(
-        "gain a <c val=\"#TooltipNumbers\">1488<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(31,0.0400390625)*48\">~~0.04~~</c></c> point Shield",
-        "gain a <c val=\"#TooltipNumbers\">1488</c><c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(31,0.0400390625)*48\">~~0.04~~</c> point Shield",
+        "gain a <c val=\"#TooltipNumbers\">{{1488:scaled(31,0.0400390625)*48:0}}<c val=\"#ColorGray\">~~0.04~~</c></c> point Shield",
+        "gain a <c val=\"#TooltipNumbers\">{{1488:scaled(31,0.0400390625)*48:0}}</c><c val=\"#ColorGray\">~~0.04~~</c> point Shield",
         "gain a <c val=\"#TooltipNumbers\">1488</c> point Shield",
         "gain a <c val=\"#TooltipNumbers\">1488</c><c val=\"#ColorGray\"> (+4% per level)</c> point Shield",
         "gain a 1488 point Shield",
         "gain a 1488 (+4% per level) point Shield")]
     [DataRow(
-        "deal <c val=\"#TooltipNumbers\">4<c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c></c> damage",
-        "deal <c val=\"#TooltipNumbers\">4</c><c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">~~0.04~~</c> damage",
+        "deal <c val=\"#TooltipNumbers\">{{4:(scaled(5,0.0400390625)+(-3))*2:0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage",
+        "deal <c val=\"#TooltipNumbers\">{{4:(scaled(5,0.0400390625)+(-3))*2:0}}</c><c val=\"#ColorGray\">~~0.04~~</c> damage",
         "deal <c val=\"#TooltipNumbers\">4</c> damage",
         "deal <c val=\"#TooltipNumbers\">4</c><c val=\"#ColorGray\"> (+4% per level)</c> damage",
         "deal 4 damage",
         "deal 4 (+4% per level) damage")] // a formula has operators and parentheses
-    public void GetText_ScalingTagHasLevelAttributes_AttributesOnlyKeptInRawText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText, string correctPlainTextWithScaling)
+    [DataRow(
+        "deal <c val=\"#TooltipNumbers\">{{400:scaled(1100,0.0400390625)+scaled(-700,0.0400390625):0}}<c val=\"#ColorGray\">~~0.04~~</c></c> damage",
+        "deal <c val=\"#TooltipNumbers\">{{400:scaled(1100,0.0400390625)+scaled(-700,0.0400390625):0}}</c><c val=\"#ColorGray\">~~0.04~~</c> damage",
+        "deal <c val=\"#TooltipNumbers\">400</c> damage",
+        "deal <c val=\"#TooltipNumbers\">400</c><c val=\"#ColorGray\"> (+4% per level)</c> damage",
+        "deal 400 damage",
+        "deal 400 (+4% per level) damage")] // more than one scaled number
+    [DataRow(
+        "regen <c val=\"#TooltipNumbers\">{{-13.76:scaledRegen(-0.8271484375,0.0400390625)*16:2}}<c val=\"#ColorGray\">~~0.04~~</c></c> Health",
+        "regen <c val=\"#TooltipNumbers\">{{-13.76:scaledRegen(-0.8271484375,0.0400390625)*16:2}}</c><c val=\"#ColorGray\">~~0.04~~</c> Health",
+        "regen <c val=\"#TooltipNumbers\">-13.76</c> Health",
+        "regen <c val=\"#TooltipNumbers\">-13.76</c><c val=\"#ColorGray\"> (+4% per level)</c> Health",
+        "regen -13.76 Health",
+        "regen -13.76 (+4% per level) Health")] // a negative value
+    [DataRow(
+        "deals {{55:scaled(55.3,0.0400390625):0}}~~0.04~~ damage",
+        "deals {{55:scaled(55.3,0.0400390625):0}}~~0.04~~ damage",
+        "deals 55 damage",
+        "deals 55 (+4% per level) damage",
+        "deals 55 damage",
+        "deals 55 (+4% per level) damage")] // not in a tag
+    public void GetText_FormulaValue_FormulaOnlyKeptInRawText(string text, string correctRaw, string correctColoredText, string correctColoredTextWithScaling, string correctPlainText, string correctPlainTextWithScaling)
     {
         // arrange
         GameStringParser descriptionParser = GameStringParser.GetInstance(text);
@@ -1357,25 +1378,69 @@ public class GameStringParserTests
     }
 
     [TestMethod]
-    [DataRow("<c val=\"#ColorGray\" precision=\"0\" formula=\"scaled(55.3,0.0400390625)\">", "<c val=\"#ColorGray\">")]
-    [DataRow("<c val=\"#ColorGray\" formula=\"scaled(55.3,0.0400390625)\" precision=\"0\">", "<c val=\"#ColorGray\">")] // any order
-    [DataRow("<c Formula=\"scaled(55.3,0.0400390625)\" val=\"#ColorGray\" PRECISION=\"0\">", "<c val=\"#ColorGray\">")] // names ignore case
-    [DataRow("<c val=\"#ColorGray\" precision=\"0\" formula=\"(scaled(5,0.0400390625)+(-3))*2\">", "<c val=\"#ColorGray\">")] // a formula with operators and parentheses
-    [DataRow("<c val=\"#ColorGray\" precision = \"0\" formula =\"scaled(55.3,0.0400390625)\">", "<c val=\"#ColorGray\">")] // spaces around the =
-    [DataRow("<c val=\"#ColorGray\" other=\"x\" precision=\"0\">", "<c val=\"#ColorGray\" other=\"x\">")] // other attributes are kept
-    [DataRow("<c val=\"#ColorGray\" other=\"has precision=\" formula=\"scaled(1,1)\">", "<c val=\"#ColorGray\" other=\"has precision=\">")] // text inside another attribute's quotes is not an attribute
-    [DataRow("<c val=\"#ColorGray\" precisions=\"1\" formulas=\"2\">", "<c val=\"#ColorGray\" precisions=\"1\" formulas=\"2\">")] // only the exact names
-    [DataRow("<c val=\"#ColorGray\" value=\"55.3\" scaling=\"0.0400390625\">", "<c val=\"#ColorGray\" value=\"55.3\" scaling=\"0.0400390625\">")] // value and scaling aren't level attributes
-    [DataRow("<c val=\"#ColorGray\" precision=\"0>", "<c val=\"#ColorGray\" precision=\"0>")] // no closing quote
-    public void GetColoredText_ScalingTagStartTagHasLevelAttributes_AttributesRemoved(string startTag, string correctStartTag)
+    [DataRow("a {{55}} b")] // no formula or precision
+    [DataRow("a {{55:scaled(1,1)}} b")] // no precision
+    [DataRow("a {{55::0}} b")] // empty formula
+    [DataRow("a {{55:scaled(1,1):}} b")] // empty precision
+    [DataRow("a {{x:scaled(1,1):0}} b")] // the value isn't a number
+    [DataRow("a {{5,5:scaled(1,1):0}} b")] // a comma value with the default locale
+    [DataRow("a {{55:scaled(1,1):x}} b")] // the precision isn't a number
+    [DataRow("a {{55:scaled(1,1):-1}} b")] // the precision is negative
+    [DataRow("a {{55:scaled{1,1}:0}} b")] // braces in the formula
+    [DataRow("a {{55:scaled(1,1):0} b")] // no closing }}
+    [DataRow("a { b } c {")] // single braces
+    public void GetText_NotAFormulaValue_LeftAsText(string text)
     {
         // arrange
-        GameStringParser descriptionParser = GameStringParser.GetInstance($"deals <c val=\"#TooltipNumbers\">55{startTag}~~0.04~~</c></c> damage");
+        GameStringParser descriptionParser = GameStringParser.GetInstance(text);
+
+        // act
+        string resultRaw = descriptionParser.GetRawText();
+        string resultPlainTextWithScaling = descriptionParser.GetPlainText(false, true);
+
+        // assert
+        Assert.AreEqual(text, resultRaw);
+        Assert.AreEqual(text, resultPlainTextWithScaling);
+    }
+
+    [TestMethod]
+    public void GetPlainText_FormulaValueAfterAnExtraBrace_ExtraBraceIsText()
+    {
+        // arrange
+        GameStringParser descriptionParser = GameStringParser.GetInstance("a {{{55:scaled(55.3,0.0400390625):0}} b");
+
+        // act
+        string resultRaw = descriptionParser.GetRawText();
+        string resultPlainText = descriptionParser.GetPlainText(false, false);
+
+        // assert
+        Assert.AreEqual("a {{{55:scaled(55.3,0.0400390625):0}} b", resultRaw);
+        Assert.AreEqual("a {55 b", resultPlainText);
+    }
+
+    [TestMethod]
+    public void GetPlainText_FormulaValueWithCommaAndDeDe_WritesValue()
+    {
+        // arrange
+        GameStringParser descriptionParser = GameStringParser.GetInstance("deals {{3,75:scaled(2.5,0.044921875)*1.5:2}}~~0,045~~ damage", StormLocale.DEDE);
+
+        // act
+        string result = descriptionParser.GetPlainText(false, true);
+
+        // assert
+        Assert.AreEqual("deals 3,75 (+4,5\u00A0% pro Stufe) damage", result); // a non-breaking space before the %
+    }
+
+    [TestMethod]
+    public void GetColoredText_ScalingTagHasAttributes_AttributesKept()
+    {
+        // arrange
+        GameStringParser descriptionParser = GameStringParser.GetInstance("deals <c val=\"#TooltipNumbers\">55<c val=\"#ColorGray\" other=\"x\">~~0.04~~</c></c> damage");
 
         // act
         string result = descriptionParser.GetColoredText(true);
 
         // assert
-        Assert.AreEqual($"deals <c val=\"#TooltipNumbers\">55</c>{correctStartTag} (+4% per level)</c> damage", result);
+        Assert.AreEqual("deals <c val=\"#TooltipNumbers\">55</c><c val=\"#ColorGray\" other=\"x\"> (+4% per level)</c> damage", result);
     }
 }
