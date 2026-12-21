@@ -114,48 +114,18 @@ string plainTextWithScaling = gameStringText.PlainTextWithScaling;
 ```
 
 ## Calculating the Value at a Level
-A number followed by a scaling token is the value at level 0, rounded for the tooltip. To work out the value at another level, use the level expression, `{{value:formula:precision}}`, that the value is written in, which every property keeps unless its [option](#level-expressions) is turned off. A value is only written as a level expression when its formula is known; a value on its own, such as `153~~0.04~~`, has no formula.
+A number followed by a scaling token is the value at level 0, rounded for the tooltip. To work out the value at another level, use its level expression, `{{value:formula:precision}}`, e.g. `{{55:scaled(55.3,0.0400390625):0}}`:
+1. Replace each `scaled(base,scaling)` in the formula with its value at the level. See [How the Game Scales a Number](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level#how-the-game-scales-a-number).
+2. Work out the arithmetic.
+3. Round the result once, at the end, to `precision` decimal places, with halves to even.
 
-| Part | Description |
-| --- | --- |
-| `value` | The value the tooltip shows, in the locale's number format, e.g. `55` or `3,75`. |
-| `formula` | How the game works out the value, e.g. `scaled(55.3,0.0400390625)` or `scaled(31,0.0400390625)*48`. |
-| `precision` | The number of decimal places the result of the whole formula is rounded to. |
+HDP's wiki page [Scaled Values at a Level](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level) has the details, including [the formula](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level#the-formula) with a parser for it, a [C# implementation](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level#c), and values read in game to check against.
 
-The parts are split by the first and last `:`, since a formula has none. A formula can have more than one `scaled()`, e.g. `scaled(1100,0.0400390625)+scaled(-700,0.0400390625)`, and the precision applies to the result of the whole formula, not to each `scaled()`.
-
-To get the value at a level, replace each `scaled(base,scaling)` in the formula with its value at the level, work out the arithmetic, and round the result once, at the end, to `precision` decimal places, with halves to even. HDP's wiki page [Scaled Values at a Level](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level) explains each step, has a formula parser and implementations in other languages, and lists values read in game to check against.
-
-Some formulas, such as a life regen's, use `scaledRegen(base,scaling)` instead, e.g. `scaledRegen(-0.8271484375,0.0400390625)*16`. It rounds differently from `scaled()` for a negative value, so the `Scaled` below doesn't cover it; the wiki page has a `ScaledRegen`.
-
-```C#
-static double Scaled(double value, double scaling, int level)
-{
-    // count in steps of 1/4096, as the game does
-    long steps = (long)Math.Round(value * 4096, MidpointRounding.AwayFromZero);
-    long multiplier = 4096 + (long)Math.Round(scaling * 4096, MidpointRounding.AwayFromZero);
-
-    // >> 12 divides by 4096 and rounds down, also for negative values
-    for (int i = 0; i < level; i++)
-        steps = steps * multiplier >> 12;
-
-    return steps / 4096.0;
-}
-
-int level = 30; // the hero level
-
-// Muradin restores <c val="#TooltipNumbers">{{55:scaled(55.3,0.0400390625):0}}</c><c val="#ColorGray">~~0.04~~</c> Health per second...
-double healthAtLevel = Math.Round(Scaled(55.3, 0.0400390625, level), 0, MidpointRounding.ToEven);
-// healthAtLevel: 180
-
-// ...gain a <c val="#TooltipNumbers">{{1488:scaled(31,0.0400390625)*48:0}}</c><c val="#ColorGray">~~0.04~~</c> point Shield...
-double shieldAtLevel = Math.Round(Scaled(31, 0.0400390625, level) * 48, 0, MidpointRounding.ToEven);
-// shieldAtLevel: 4831
-```
-
-On .NET 10, `Math.Round` can rarely be off by one in the last digit from the game, for a value very close to halfway. The wiki page has a `RoundHalfToEven` to use in its place.
-
-`GameStringText` doesn't do this calculation itself, so the formula and precision need to be read from one of the properties, such as `RawText`. They always use a period as the decimal separator, whatever the locale, so they can be parsed with `CultureInfo.InvariantCulture`.
+`GameStringText` doesn't do this calculation itself, so read the level expression from one of the properties, such as `RawText`:
+- Every property keeps its level expressions unless its [option](#level-expressions) is turned off.
+- A value is only written as a level expression when its formula is known. A value on its own, such as `153~~0.04~~`, has no formula.
+- The parts are split by the first and last `:`.
+- The formula and precision always use a period as the decimal separator, whatever the locale, so they can be parsed with `CultureInfo.InvariantCulture`. The value is in the locale's number format, e.g. `3,75`.
 
 ## Localization
 The second constructor parameter sets the `StormLocale` of the gamestring. The default is `StormLocale.ENUS`. The locale only affects the numbers that scale:
