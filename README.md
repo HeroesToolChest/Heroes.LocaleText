@@ -17,7 +17,7 @@ The gamestrings must already have their data references computed, meaning tags s
 | `~~0.04~~` | Scaling token: per-level scaling for the value in front of it. `0.04` is 4% per hero level. |
 | `<c val="#ColorGray">~~0.04~~</c>` | A scaling token in its own tag. |
 | `{{153:scaled(153,0.0400390625):0}}` | A level expression: a scaled value with its formula and precision, for [calculating the value at a level](#calculating-the-value-at-a-level). `153` is the value the tooltip shows. |
-| `##ERROR##` | Error token, such as one left by a data reference that failed to compute. |
+| `##ERROR##` | Error token: the value in front of it failed to compute. Only in gamestrings from Heroes Data Parser v4 or earlier, such as those in [heroes-data](https://github.com/HeroesToolChest/heroes-data). |
 
 Other tags, such as `<img .../>`, are kept in the outputs that keep tags and removed from the plain text outputs.
 
