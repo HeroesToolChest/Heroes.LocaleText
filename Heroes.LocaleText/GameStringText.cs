@@ -89,7 +89,7 @@ public class GameStringText
     /// Any font value replacements are applied.
     /// </para>
     /// <para>
-    /// A level expression, a value written as <c>{{value:formula:precision}}</c> for working out the value at a level, is kept as is, unless <see cref="IncludeLevelExpressionsInRawText"/> is <see langword="false"/>.
+    /// A level expression, a value written as <c>{{value:formula:precision}}</c> for calculating the value at a level, is kept as is, unless <see cref="IncludeLevelExpressionsInRawText"/> is <see langword="false"/>.
     /// </para>
     /// <para>
     /// Example:<br/>
