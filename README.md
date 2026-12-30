@@ -16,7 +16,7 @@ The gamestrings must already have their data references computed, meaning tags s
 | `<sp/>` | Space. `<sp>` and `</sp>` are also accepted. |
 | `~~0.04~~` | Scaling token: per-level scaling for the value in front of it. `0.04` is 4% per hero level. |
 | `<c val="#ColorGray">~~0.04~~</c>` | A scaling token in its own tag. |
-| `{{153:scaled(153,0.0400390625):0}}` | A level expression: a scaled value with its formula and precision, for [calculating the value at a level](#calculating-the-value-at-a-level). `153` is the value the tooltip shows. |
+| `{{153:scaled(153,0.0400390625):0}}` | A level expression: a scaled value with its formula and precision, for [calculating the value at a level](#calculating-the-value-at-a-level). `153` is the value the tooltip shows at level 0. |
 | `##ERROR##` | Error token: the value in front of it failed to compute. Only in gamestrings from Heroes Data Parser v4 or earlier, such as those in [heroes-data](https://github.com/HeroesToolChest/heroes-data). |
 
 Other tags, such as `<img .../>`, are kept in the outputs that keep tags and removed from the plain text outputs.
@@ -114,9 +114,9 @@ string plainTextWithScaling = gameStringText.PlainTextWithScaling;
 ```
 
 ## Calculating the Value at a Level
-A number followed by a scaling token is the value at level 0, rounded for the tooltip. To work out the value at another level, use its level expression, `{{value:formula:precision}}`, e.g. `{{55:scaled(55.3,0.0400390625):0}}`:
+A number followed by a scaling token is the value at level 0, rounded for the tooltip. To calculate the value at another level, use its level expression, `{{value:formula:precision}}`, e.g. `{{55:scaled(55.3,0.0400390625):0}}`:
 1. Replace each `scaled(base,scaling)` in the formula with its value at the level. See [How the Game Scales a Number](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level#how-the-game-scales-a-number).
-2. Work out the arithmetic.
+2. Evaluate the resulting expression.
 3. Round the result once, at the end, to `precision` decimal places, with halves to even.
 
 HDP's wiki page [Scaled Values at a Level](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level) has the details, including [the formula](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level#the-formula) with a parser for it, a [C# implementation](https://github.com/HeroesToolChest/HeroesDataParser/wiki/Scaled-Values-at-a-Level#c), and values read in game to check against.
@@ -124,8 +124,8 @@ HDP's wiki page [Scaled Values at a Level](https://github.com/HeroesToolChest/He
 `GameStringText` doesn't do this calculation itself, so read the level expression from one of the properties, such as `RawText`:
 - Every property keeps its level expressions unless its [option](#level-expressions) is turned off.
 - A value is only written as a level expression when its formula is known. A value on its own, such as `153~~0.04~~`, has no formula.
-- The parts are split by the first and last `:`.
-- The formula and precision always use a period as the decimal separator, whatever the locale, so they can be parsed with `CultureInfo.InvariantCulture`. The value is in the locale's number format, e.g. `3,75`.
+- The three parts are separated by `:`.
+- The value can use the locale's decimal separator, e.g. `3,75` in German. The formula and precision always use a period, so they can be parsed with `CultureInfo.InvariantCulture`.
 
 ## Localization
 The second constructor parameter sets the `StormLocale` of the gamestring. The default is `StormLocale.ENUS`. The locale only affects the numbers that scale:
@@ -192,7 +192,7 @@ How replacements work:
 - `FontTagType.Constant` replaces the values of `<c>` tags and `FontTagType.Style` replaces the values of `<s>` tags.
 - Values are matched case-sensitively.
 - The replacements show up in `RawText`, `ColoredText`, and `ColoredTextWithScaling`. The plain text outputs have no tags, so they aren't affected.
-- If the font values were extracted, `FontConstantValues` and `FontStyleValues` list the new values instead of the replaced ones. They're kept in step with the outputs, including after an `hlt-name` removal that [undoes a replacement](#removing-the-hlt-name-attribute). The value of an empty tag, such as `<c val="bfd4fd"></c>`, is still listed, even though the outputs remove the tag.
+- If the font values were extracted, `FontConstantValues` and `FontStyleValues` list the new values instead of the replaced ones. They're kept in sync with the outputs, including after an `hlt-name` removal that [undoes a replacement](#removing-the-hlt-name-attribute). The value of an empty tag, such as `<c val="bfd4fd"></c>`, is still listed, even though the outputs remove the tag.
 - `extractFontValues` doesn't need to be set.
 - Each method returns the same `GameStringText`, so calls can be chained. Replacements can be added at any time, and the affected outputs are rebuilt the next time they're read.
 
